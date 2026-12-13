@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""每小時執行一次：抓價格 → 更新歷史 → 判斷標籤 → 輸出 site/data/deals.json
+
+用法：
+  python scanner/scan.py                     # 用環境變數裡的 API 金鑰
+  python scanner/scan.py --mock              # 沒有金鑰時，用示範資料跑
+  python scanner/scan.py --mock --now-hour N # 指定時間（模擬用）
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from coupang_api import ApiError, BudgetExceeded, CoupangClient  # noqa: E402
+from detect import evaluate, expire_deals, score, update_deal  # noqa: E402
+from store import item_key, load_state, prune, record, save_state  # noqa: E402
+
+ROOT = os.path.dirname(HERE)
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def local_keys():
+    """在自己電腦跑時，沿用 J-agent/.env 的「Access Key」「Secret Key」（key 名含空格，不能改名）。
+    GitHub 上跑時用 Secrets 傳進來的環境變數，不會讀這裡。"""
+    ak, sk = os.environ.get("COUPANG_ACCESS_KEY"), os.environ.get("COUPANG_SECRET_KEY")
+    if ak and sk:
+        return ak, sk
+    env = os.path.join(ROOT, "..", "..", ".env")
+    if os.path.exists(env):
+        for line in open(env, encoding="utf-8", errors="ignore"):
+            if "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k, v = k.strip().lower(), v.strip().strip('"').strip("'")
+            if k == "access key":
+                ak = ak or v
+            elif k == "secret key":
+                sk = sk or v
+    return ak, sk
+
+
+def collect(client, cfg, st):
+    """依預算抓資料。回傳 [(product, 來源)]。"""
+    src = cfg["sources"]
+    out, errors = [], 0
+
+    def run(label, fn, *args):
+        nonlocal errors
+        try:
+            for p in fn(*args):
+                out.append((p, label))
+            return True
+        except BudgetExceeded:
+            return False
+        except ApiError as e:
+            errors += 1
+            log("  !", e)
+            return True
+
+    if src.get("goldbox"):
+        run("goldbox", client.goldbox)
+    for cid in src.get("categories", []):
+        if not run(f"cat:{cid}", client.best_category, cid, src.get("category_limit", 100)):
+            break
+
+    # 關鍵字：先重查目前上榜商品的來源關鍵字，再輪流掃其他的
+    kws = src.get("keywords", [])
+    priority = []
+    for key in st["deals"]:
+        for s in st["items"].get(key, {}).get("src", []):
+            if s.startswith("kw:") and s[3:] not in priority:
+                priority.append(s[3:])
+    queue = list(priority)
+    if kws:
+        cur = st.get("kw_cursor", 0) % len(kws)
+        rotated = kws[cur:] + kws[:cur]
+        queue += [k for k in rotated if k not in priority]
+    scanned_rotation = 0
+    for kw in queue:
+        if client.calls_left <= 0:
+            break
+        if not run(f"kw:{kw}", client.search, kw, src.get("keyword_limit", 10)):
+            break
+        if kw not in priority:
+            scanned_rotation += 1
+    if kws:
+        st["kw_cursor"] = (st.get("kw_cursor", 0) + scanned_rotation) % len(kws)
+    return out, errors
+
+
+def history(it, now, hours=7 * 24):
+    """近 7 天價格變動點，給前端畫走勢圖：[[幾小時前, 價格], ...]，最後一點是現在。"""
+    pts, start = [], now - hours
+    for t, p in it.get("h", []):
+        if t < start:
+            pts = [[hours, p]]
+        else:
+            pts.append([now - t, p])
+    last_seen = it.get("ls", now)
+    if pts:
+        pts.append([max(0, now - last_seen), pts[-1][1]])
+    return pts
+
+
+def build_output(st, now, demo, cfg):
+    deals = []
+    for key, d in st["deals"].items():
+        it = st["items"][key]
+        deals.append({
+            "id": key,
+            "name": it["n"],
+            "image": it.get("img", ""),
+            "url": it.get("url", ""),
+            "category": it.get("cat", ""),
+            "rocket": bool(it.get("r")),
+            "price": d["price"],
+            "ref_price": d["ref"],
+            "saved": d["ref"] - d["price"],
+            "discount_pct": round((1 - d["price"] / d["ref"]) * 100) if d["ref"] else 0,
+            "tags": d["tags"],
+            "found_at": datetime.fromtimestamp(d["t"] * 3600, timezone.utc).isoformat(),
+            "expires_at": datetime.fromtimestamp(
+                (d["t"] + cfg["retention"]["deal_max_hours"]) * 3600, timezone.utc).isoformat(),
+            "score": score(d, now),
+            "history": history(it, now),
+        })
+    deals.sort(key=lambda x: -x["score"])
+    return {
+        "generated_at": datetime.fromtimestamp(now * 3600, timezone.utc).isoformat()
+        if demo else datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "demo": demo,
+        "tracked": len(st["items"]),
+        "deals": deals,
+    }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
+    ap.add_argument("--state", default=os.path.join(ROOT, "state", "state.json.gz"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "site", "data", "deals.json"))
+    ap.add_argument("--mock", action="store_true")
+    ap.add_argument("--now-hour", type=int)
+    ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--max-calls", type=int, help="這次最多呼叫幾次 API（測試用，避免超過每小時上限）")
+    a = ap.parse_args(argv)
+
+    with open(a.config, encoding="utf-8") as f:
+        cfg = json.load(f)
+    now = a.now_hour if a.now_hour is not None else int(time.time() // 3600)
+    st = load_state(a.state)
+
+    if a.max_calls:
+        cfg["budget"]["max_calls_per_run"] = min(a.max_calls, cfg["budget"]["max_calls_per_run"])
+    if a.mock:
+        from mock_api import MockClient
+        client = MockClient(now, cfg["budget"]["max_calls_per_run"])
+    else:
+        client = CoupangClient(*local_keys(), cfg["api"], cfg["budget"])
+
+    products, errors = collect(client, cfg, st)
+    if not products and errors:
+        log("全部請求都失敗，這次不更新狀態。")
+        return 1
+
+    rules = cfg["rules"]
+    seen = set()
+    new_flags = 0
+    for p, label in products:
+        try:
+            price = int(float(p.get("productPrice") or 0))
+        except (TypeError, ValueError):
+            continue
+        if price <= 0 or not p.get("productId"):
+            continue
+        key = item_key(p)
+        it = st["items"].setdefault(key, {})
+        it["n"] = p.get("productName", "")
+        it["img"] = p.get("productImage", "")
+        it["url"] = p.get("productUrl", "")
+        it["cat"] = p.get("categoryName", "")
+        it["r"] = 1 if p.get("isRocket") else 0
+        srcs = it.setdefault("src", [])
+        if label not in srcs:
+            srcs.append(label)
+            del srcs[:-5]
+        if key in seen:          # 同一輪多個來源重複出現
+            continue
+        seen.add(key)
+        prev_price, prev_seen = record(it, now, price)
+        tags, ref = evaluate(it, now, price, prev_price, prev_seen, rules)
+        if tags and key not in st["deals"]:
+            new_flags += 1
+        update_deal(st, key, it, now, price, tags, ref)
+
+    ret = cfg["retention"]
+    expire_deals(st, now, ret)
+    prune(st, now, rules["low_lookback_days"] * 24 + 1, ret["forget_item_after_days"] * 24)
+    st["last_run"] = now
+    save_state(st, a.state)
+
+    out = build_output(st, now, a.mock, cfg)
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    if not a.quiet:
+        log(f"API 呼叫 {client.calls} 次｜看到 {len(seen)} 個商品｜追蹤 {len(st['items'])} 個｜"
+            f"新上榜 {new_flags}｜目前上榜 {len(st['deals'])}｜錯誤 {errors}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

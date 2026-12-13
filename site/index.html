@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>省錢仔撿漏雷達｜酷澎今天哪些東西突然變便宜</title>
+<meta name="description" content="省錢仔每小時記錄酷澎價格，價格暴跌、30 天最低、比平常便宜 4 成的商品一次看，附 7 天價格走勢。">
+<meta name="theme-color" content="#14532d">
+<style>
+:root{
+  --bg:#fbfaf6; --card:#fff; --ink:#1c1917; --muted:#78716c; --line:#ebe7df;
+  --brand:#14532d; --brand2:#166534; --gold:#facc15;
+  --crash:#dc2626; --month:#2563eb; --cut:#c2410c; --up:#a8a29e;
+  --r:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c0f0d;--card:#151a17;--ink:#f1f5f2;--muted:#a3ada6;--line:#26302a;--brand:#0f2e1c;--brand2:#22c55e}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+/* 頂部 */
+.top{background:var(--brand);color:#f0fdf4;padding:26px 0 70px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;opacity:.95}
+.brand .dot{width:28px;height:28px;border-radius:8px;background:var(--gold);color:#14532d;display:grid;place-items:center;font-size:16px}
+.top h1{font-size:clamp(28px,6.4vw,42px);line-height:1.15;margin:14px 0 8px;letter-spacing:-.02em}
+.top h1 em{font-style:normal;color:var(--gold)}
+.top p{margin:0;opacity:.85;max-width:560px}
+
+/* 數字條 */
+.stats{margin-top:-46px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 6px 20px rgba(0,0,0,.05)}
+.stat b{display:block;font-size:clamp(20px,5vw,28px);line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.demo{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:#fef9c3;color:#713f12;font-size:14px}
+
+/* 篩選列 */
+.ctrl{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);
+  backdrop-filter:blur(8px);padding:12px 0;margin-top:16px;border-bottom:1px solid var(--line)}
+.ctrl .wrap{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:6px 13px;border-radius:10px;
+  font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+.chip[aria-pressed=true]{border-color:var(--brand2);background:color-mix(in srgb,var(--brand2) 12%,var(--card));font-weight:700}
+.chip .n{font-size:12px;color:var(--muted);font-weight:600}
+select,.reload{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;
+  font:inherit;font-size:14px;padding:6px 10px;cursor:pointer}
+.reload{width:38px;padding:6px 0}
+
+/* 清單 */
+.how{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:14px 0 4px}
+.how i{font-style:normal;font-weight:700}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding:10px 0 24px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;
+  display:grid;grid-template-columns:88px 1fr;gap:12px 14px;text-decoration:none;position:relative}
+.item:hover{border-color:var(--brand2)}
+.pic{width:88px;height:88px;border-radius:12px;object-fit:cover;background:var(--line)}
+.ph{display:grid;place-items:center;font-size:28px;font-weight:800;color:#fff}
+.off{position:absolute;top:10px;left:10px;background:var(--gold);color:#422006;font-weight:800;font-size:13px;
+  padding:1px 7px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:700}
+.b-crash{color:var(--crash)} .b-month{color:var(--month)} .b-cut{color:var(--cut)}
+.title{font-size:14.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.money{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.money b{font-size:22px;font-variant-numeric:tabular-nums}
+.money s{font-size:13px;color:var(--muted)}
+.money span{font-size:13px;font-weight:700;color:var(--brand2)}
+.trend{grid-column:1/-1;display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.trend svg{flex:1;height:34px;min-width:0}
+.trend small{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right;line-height:1.35}
+.go{font-size:13px;font-weight:700;color:var(--brand2);white-space:nowrap}
+.none{grid-column:1/-1;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);
+  padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* 問答 */
+.qa{padding:22px 0}
+.qa h2,.fine h2{font-size:20px;margin:0 0 12px}
+.qa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.qa article{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.qa h3{font-size:15.5px;margin:0 0 4px}
+.qa p{margin:0;font-size:14.5px;color:var(--muted)}
+.fine{padding:0 0 36px;font-size:13.5px;color:var(--muted)}
+.fine p{margin:4px 0}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color:var(--muted)}
+@media (max-width:560px){
+  .stats{gap:6px}.stat{padding:10px 12px}
+  .list{grid-template-columns:1fr}
+  .item{grid-template-columns:76px 1fr}.pic{width:76px;height:76px}
+}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="dot">省</span>省錢仔・撿漏雷達</div>
+    <h1>酷澎今天<em>突然變便宜</em>的東西</h1>
+    <p>我每小時幫你盯一次酷澎價格，只挑跟「它自己平常賣多少」比起來真的便宜的，附 7 天走勢，一眼看出是不是真撿到。</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b id="s-count">–</b><span>件正在便宜</span></div>
+      <div class="stat"><b id="s-best">–</b><span>單件最多省</span></div>
+      <div class="stat"><b id="s-time">–</b><span>上次更新</span></div>
+    </div>
+    <div id="demo" class="demo" hidden>⚠️ 現在看到的是<b>測試用假資料</b>，商品和價格都不是真的。</div>
+  </div>
+
+  <div class="ctrl">
+    <div class="wrap">
+      <div class="chips" role="group" aria-label="篩選">
+        <button class="chip" data-f="all" aria-pressed="true">全部 <span class="n" id="n-all"></span></button>
+        <button class="chip" data-f="misprice" aria-pressed="false">🚨 暴跌 <span class="n" id="n-misprice"></span></button>
+        <button class="chip" data-f="low" aria-pressed="false">📉 30天最低 <span class="n" id="n-low"></span></button>
+        <button class="chip" data-f="bigdrop" aria-pressed="false">💸 狂降4成 <span class="n" id="n-bigdrop"></span></button>
+        <button class="chip" data-f="rocket" aria-pressed="false">🚀 火箭速配 <span class="n" id="n-rocket"></span></button>
+      </div>
+      <select id="sort" aria-label="排序">
+        <option value="score">省錢仔推薦</option>
+        <option value="pct">折扣最深</option>
+        <option value="saved">省最多錢</option>
+        <option value="new">剛抓到</option>
+        <option value="price">便宜的先</option>
+      </select>
+      <button class="reload" id="reload" type="button" aria-label="重新整理"><span id="ri">⟳</span></button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="how">
+      <span><i class="b-crash">🚨 暴跌</i>：1～2 小時內直接少一半以上，很可能是標錯</span>
+      <span><i class="b-month">📉 30天最低</i>：比這個月記到的最低價再低 5%</span>
+      <span><i class="b-cut">💸 狂降4成</i>：比這週最常見的價格便宜 4 成以上</span>
+    </div>
+    <div class="list" id="list" aria-live="polite"><div class="none">讀取中…</div></div>
+
+    <section class="qa">
+      <h2>省錢仔答客問</h2>
+      <div class="qa-grid">
+        <article><h3>這些便宜是怎麼抓到的？</h3>
+          <p>用酷澎官方提供給分潤夥伴的資料，每小時掃特價區、各分類熱銷和一大串常用品關鍵字，把每個商品每個規格的價格記下來，跟它自己的過去比。</p></article>
+        <article><h3>「平常」那個價格是哪來的？</h3>
+          <p>是我自己記下來的實際售價，不是頁面上的劃線價。劃線價很多是灌水的，拿來算折扣會看起來很划算但其實沒有。</p></article>
+        <article><h3>走勢圖怎麼看？</h3>
+          <p>灰線是過去 7 天的價格，最右邊那個點是現在。前面都平平的、最後突然往下掉，通常就是真的撿到了。</p></article>
+        <article><h3>價格怪到不像真的，會被砍單嗎？</h3>
+          <p>有可能。標錯的價格有時照常出貨，有時會被取消退款，結果看酷澎怎麼處理。要衝就早點衝，衝了也別太難過。</p></article>
+        <article><h3>為什麼有時候只有幾件？</h3>
+          <p>我只放跟平常比真的有差的，普通小特價不放。每件最多掛 24 小時，價格漲回去或找不到就自動拿掉。新上架的商品要記滿 7 天，才會判斷 30 天最低和狂降。</p></article>
+      </div>
+    </section>
+
+    <section class="fine">
+      <h2>小提醒</h2>
+      <p>• 這頁的商品連結是酷澎分潤連結，你從這裡買，省錢仔可能拿到一點分潤，你付的價格不會變。</p>
+      <p>• 價格每小時更新一次，最終價格、庫存以酷澎商品頁為準，可能已經賣完或漲回去。</p>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap">省錢仔撿漏雷達 · 每小時更新 · 價格資料來自酷澎分潤官方 API</div></footer>
+
+<script>
+(function(){
+  var TAG = {misprice:["🚨 暴跌","b-crash"], low:["📉 30天最低","b-month"], bigdrop:["💸 狂降4成","b-cut"]};
+  var COLORS = ["#166534","#2563eb","#c2410c","#7c3aed","#be123c","#0e7490","#a16207","#4d7c0f"];
+  var data = null, filter = "all", sort = "score";
+  var $ = function(id){return document.getElementById(id)};
+  var money = function(n){return "$" + Number(n).toLocaleString("zh-TW")};
+
+  function since(iso){
+    var m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    if (m < 60) return m + " 分鐘前";
+    var h = Math.round(m / 60);
+    return h < 48 ? h + " 小時前" : Math.round(h / 24) + " 天前";
+  }
+  function remain(iso){
+    var h = Math.round((new Date(iso) - Date.now()) / 3600000);
+    return h > 0 ? "還會掛 " + h + " 小時" : "快下架了";
+  }
+  function esc(s){return String(s == null ? "" : s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function okUrl(u){return /^https?:\/\//i.test(u || "") ? u : "#"}
+  function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
+
+  function pic(d){
+    if (d.image && /^https?:\/\//i.test(d.image))
+      return '<img class="pic" loading="lazy" src="' + esc(d.image) + '" alt="">';
+    var c = COLORS[Math.abs(hash(d.id)) % COLORS.length];
+    var ch = (d.name || "?").replace(/^示範商品｜/, "").charAt(0);
+    return '<div class="pic ph" style="background:' + c + '">' + esc(ch) + '</div>';
+  }
+
+  // 7 天走勢：階梯線，最後一點標紅
+  function spark(pts){
+    if (!pts || pts.length < 2) return '<svg viewBox="0 0 200 34" aria-hidden="true"></svg>';
+    var W = 200, H = 34, P = 4, span = 168;
+    var ps = pts.map(function(p){return p[1]});
+    var lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
+    var x = function(ago){return P + (span - Math.min(span, ago)) / span * (W - 2 * P)};
+    var y = function(v){return hi === lo ? H / 2 : P + (hi - v) / (hi - lo) * (H - 2 * P)};
+    var d = "M" + x(pts[0][0]).toFixed(1) + "," + y(pts[0][1]).toFixed(1);
+    for (var i = 1; i < pts.length; i++){
+      d += "H" + x(pts[i][0]).toFixed(1) + "V" + y(pts[i][1]).toFixed(1);
+    }
+    var last = pts[pts.length - 1];
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="7 天價格走勢">' +
+      '<path d="' + d + '" fill="none" stroke="var(--up)" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + x(last[0]).toFixed(1) + '" cy="' + y(last[1]).toFixed(1) + '" r="3.5" fill="var(--crash)"/></svg>';
+  }
+
+  function pass(d){
+    if (filter === "all") return true;
+    if (filter === "rocket") return !!d.rocket;
+    return d.tags.indexOf(filter) >= 0;
+  }
+
+  function render(){
+    if (!data) return;
+    var all = data.deals;
+    $("demo").hidden = !data.demo;
+    $("s-count").textContent = all.length;
+    $("s-best").textContent = all.length ? money(Math.max.apply(null, all.map(function(d){return d.saved}))) : "–";
+    $("s-time").textContent = since(data.generated_at);
+    $("n-all").textContent = all.length;
+    ["misprice","low","bigdrop"].forEach(function(t){
+      $("n-" + t).textContent = all.filter(function(d){return d.tags.indexOf(t) >= 0}).length;
+    });
+    $("n-rocket").textContent = all.filter(function(d){return d.rocket}).length;
+
+    var items = all.filter(pass).slice();
+    items.sort({
+      score: function(a,b){return b.score - a.score},
+      pct: function(a,b){return b.discount_pct - a.discount_pct},
+      saved: function(a,b){return b.saved - a.saved},
+      "new": function(a,b){return new Date(b.found_at) - new Date(a.found_at) || b.score - a.score},
+      price: function(a,b){return a.price - b.price}
+    }[sort]);
+
+    var list = $("list");
+    if (!items.length){
+      list.innerHTML = '<div class="none">' + (all.length ? "這個分類現在沒有東西，換一個看看。"
+        : "現在沒有特別便宜的。<br>酷澎今天很乖，晚點再來看看 👀") + '</div>';
+      return;
+    }
+    list.innerHTML = items.map(function(d){
+      var badges = d.tags.map(function(t){var x = TAG[t] || [t, ""]; return '<span class="' + x[1] + '">' + x[0] + '</span>'}).join("");
+      return '<a class="item" href="' + esc(okUrl(d.url)) + '" target="_blank" rel="sponsored nofollow noopener">' +
+        pic(d) + '<span class="off">-' + d.discount_pct + '%</span>' +
+        '<div class="info"><div class="badges">' + badges + (d.rocket ? '<span>🚀</span>' : '') + '</div>' +
+        '<div class="title">' + esc(d.name) + '</div>' +
+        '<div class="money"><b>' + money(d.price) + '</b><s>平常 ' + money(d.ref_price) + '</s>' +
+        '<span>省 ' + money(d.saved) + '</span></div></div>' +
+        '<div class="trend">' + spark(d.history) +
+        '<small>' + since(d.found_at) + '抓到<br>' + remain(d.expires_at) + '</small>' +
+        '<span class="go">去看 →</span></div></a>';
+    }).join("");
+  }
+
+  function load(){
+    $("ri").className = "spin";
+    var p = window.__DEALS__ ? Promise.resolve(window.__DEALS__)
+      : fetch("data/deals.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){
+          if (!r.ok) throw new Error(r.status); return r.json();});
+    p.then(function(j){data = j; render();})
+     .catch(function(){ $("list").innerHTML = '<div class="none">資料讀不到，等一下再重新整理看看。</div>'; })
+     .then(function(){ $("ri").className = ""; });
+  }
+
+  document.querySelectorAll(".chip").forEach(function(b){
+    b.addEventListener("click", function(){
+      filter = b.dataset.f;
+      document.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed", x === b)});
+      render();
+    });
+  });
+  $("sort").addEventListener("change", function(){sort = this.value; render();});
+  $("reload").addEventListener("click", load);
+  load();
+  setInterval(load, 10 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
