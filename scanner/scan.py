@@ -67,9 +67,17 @@ def collect(client, cfg, st):
 
     if src.get("goldbox"):
         run("goldbox", client.goldbox)
-    for cid in src.get("categories", []):
-        if not run(f"cat:{cid}", client.best_category, cid, src.get("category_limit", 100)):
-            break
+    # 分類熱銷：每輪只掃 categories_per_run 個，輪流掃（熱銷榜變化慢，省下額度給關鍵字）
+    cats = src.get("categories", [])
+    per = src.get("categories_per_run") or len(cats)
+    if cats:
+        cur = st.get("cat_cursor", 0) % len(cats)
+        done = 0
+        for cid in (cats[cur:] + cats[:cur])[:per]:
+            if not run(f"cat:{cid}", client.best_category, cid, src.get("category_limit", 100)):
+                break
+            done += 1
+        st["cat_cursor"] = (cur + done) % len(cats)
 
     # 關鍵字：先重查目前上榜商品的來源關鍵字，再輪流掃其他的
     kws = src.get("keywords", [])
@@ -143,7 +151,8 @@ def recent_drops(st, now, cfg):
     out = []
     for key, it in st["items"].items():
         h = it.get("h", [])
-        if key in st["deals"] or it.get("ls") != now or len(h) < 2:
+        # 分類與關鍵字是輪流掃的，所以看「最近幾小時內有確認過價格」而不是只看這一輪
+        if key in st["deals"] or now - it.get("ls", -1e9) > rules.get("recent_seen_hours", 4) or len(h) < 2:
             continue
         (t_prev, prev), (t_now, price) = h[-2], h[-1]
         if price < rules["min_price"] or now - t_now > window:
