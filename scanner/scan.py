@@ -198,6 +198,8 @@ def goldbox_now(st, now, cfg):
         c["rank"] = rank
         c["c3"] = c["g"] in pri
         a = assess(it, now, cfg["rules"])     # 有平常價、而且比平常便宜 5% 以上才標折扣
+        if a and a["typ"]:
+            c["typ"] = a["typ"]                # 酷澎 API 沒有原價，只能用我們自己記到的平常價
         if a and a["typ"] and a["pct"] >= 5:
             c["ref_price"] = a["typ"]
             c["discount_pct"] = a["pct"]

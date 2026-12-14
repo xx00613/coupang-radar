@@ -74,6 +74,7 @@ select,.reload{border:1.5px solid var(--line);background:var(--card);color:var(-
 .item:hover{border-color:var(--brand2)}
 .pic{width:88px;height:88px;border-radius:12px;object-fit:cover;background:var(--line)}
 .ph{display:grid;place-items:center;font-size:28px;font-weight:800;color:#fff}
+.gnote{font-size:12px;color:#64748b;margin-top:2px}
 .off{position:absolute;top:10px;left:10px;background:var(--gold);color:#422006;font-weight:800;font-size:13px;
   padding:1px 7px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .info{min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -210,7 +211,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 
     <section class="more" id="gold-sec" hidden>
       <h2>🏷️ 今日酷澎官方特價 <span class="cnt" id="gold-n"></span></h2>
-      <p class="more-sub">酷澎每天自己挑的特價（金盒），3C 家電、廚房、居家排前面。這是酷澎的推薦，<b>不一定比平常便宜</b>；有比平常價便宜的，左上角會標出便宜幾 %。</p>
+      <p class="more-sub">酷澎每天自己挑的特價（金盒），3C 家電、廚房、居家排前面。這是酷澎的推薦，<b>不一定比平常便宜</b>；有比平常價便宜的，左上角會標出便宜幾 %。酷澎沒有提供「原價」，這裡的「平常」是雷達自己記到的價格，追蹤滿 1 天後才會出現。</p>
       <div class="list" id="gold"></div>
     </section>
 
@@ -348,14 +349,20 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
   }
 
   // 官方特價：簡化版卡片
-  function mini(d, corner, note){
+  function goldLine(d){   // 酷澎 API 不給原價，用我們自己記到的平常價說明
+    if (d.ref_price) return '';
+    if (!d.typ) return '<div class="gnote">剛開始追蹤，還不知道平常價</div>';
+    if (d.price > d.typ * 1.03) return '<div class="gnote">平常 ' + money(d.typ) + '，現在反而貴一點</div>';
+    return '<div class="gnote">平常也差不多這個價</div>';
+  }
+  function mini(d, corner, note, extra){
     return '<a class="item" href="' + esc(okUrl(d.url)) + '" target="_blank" rel="sponsored nofollow noopener">' +
       pic(d) + corner +
       '<div class="info"><div class="badges">' + (d.rocket ? '<span>🚀 火箭</span>' : '') + '</div>' +
       '<div class="title">' + esc(d.name) + '</div>' +
       '<div class="money"><b>' + money(d.price) + '</b>' +
       (d.ref_price ? '<s>平常 ' + money(d.ref_price) + '</s><span>省 ' + money(d.ref_price - d.price) + '</span>' : '') +
-      '</div>' + fpLine(d.fp) + '</div>' +
+      '</div>' + (extra || '') + fpLine(d.fp) + '</div>' +
       '<div class="trend">' + spark(d.history) + '<small>' + note + '</small><span class="go">去看 →</span></div></a>';
   }
   function renderMore(){
@@ -365,7 +372,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
     $("gold-n").textContent = gold.length;
     $("gold").innerHTML = gold.map(function(d){
       var corner = d.discount_pct ? '<span class="off soft">-' + d.discount_pct + '%</span>' : '<span class="rank">#' + d.rank + '</span>';
-      return mini(d, corner, '酷澎今日特價 #' + d.rank);
+      return mini(d, corner, '酷澎今日特價 #' + d.rank, goldLine(d));
     }).join("");
   }
 
