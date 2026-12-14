@@ -104,4 +104,10 @@ class MockClient:
     def search(self, keyword, limit=10):
         self._tick()
         r = _r("kw", keyword)
-        return [self._emit(p) for p in r.sample(self.catalog, limit)]
+        out = []
+        for p in r.sample(self.catalog, limit):
+            e = self._emit(p)
+            # 真實 API 的搜尋結果有新會員首購價；約 1/4 商品比現價低
+            e["firstPurchasePrice"] = int(e["productPrice"] * 0.88) if p["productId"] % 4 == 0 else e["productPrice"]
+            out.append(e)
+        return out

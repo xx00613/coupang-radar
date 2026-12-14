@@ -3,7 +3,7 @@
   "api": {
     "base_url": "https://api-gateway.tw.coupang.com",
     "path_prefix": "/v2/providers/affiliate_open_api/apis/openapi",
-    "sub_id": "",
+    "sub_id": "radar",
     "image_size": "300x300",
     "timeout_sec": 20
   },

@@ -91,6 +91,8 @@ select,.reload{border:1.5px solid var(--line);background:var(--card);color:var(-
 .v-new{background:var(--bg);color:var(--muted)}
 .refs{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
 .refs b{color:var(--ink);font-weight:700}
+.fp{font-size:12.5px;color:#7c3aed;font-weight:600}
+.fp b{font-weight:800}
 
 /* 最近降價／官方特價 */
 .more{padding:8px 0 4px}
@@ -307,11 +309,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
         '<div class="info"><div class="badges">' + badges + (d.rocket ? '<span>🚀</span>' : '') + '</div>' +
         '<div class="title">' + esc(d.name) + '</div>' +
         '<div class="money"><b>' + money(d.price) + '</b><s>平常 ' + money(d.ref_price) + '</s>' +
-        '<span>省 ' + money(d.saved) + '</span></div></div>' +
+        '<span>省 ' + money(d.saved) + '</span></div>' + fpLine(d.fp) + '</div>' +
         '<div class="trend">' + spark(d.history) +
         '<small>' + since(d.found_at) + '抓到<br>' + remain(d.expires_at) + '</small>' +
         '<span class="go">去看 →</span></div></a>';
     }).join("");
+  }
+
+  // 新會員首購價（比現價低才有）
+  function fpLine(fp){
+    return fp ? '<div class="fp">🆕 酷澎新會員首購 <b>' + money(fp) + '</b></div>' : '';
   }
 
   // 最近降價、官方特價：簡化版卡片
@@ -322,7 +329,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       '<div class="title">' + esc(d.name) + '</div>' +
       '<div class="money"><b>' + money(d.price) + '</b>' +
       (d.prev_price ? '<s>上次 ' + money(d.prev_price) + '</s><span>省 ' + money(d.prev_price - d.price) + '</span>' : '') +
-      '</div></div>' +
+      '</div>' + fpLine(d.fp) + '</div>' +
       '<div class="trend">' + spark(d.history) + '<small>' + note + '</small><span class="go">去看 →</span></div></a>';
   }
   function renderMore(){
@@ -373,7 +380,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       '<div class="title">' + esc(x.n) + '</div>' +
       '<div class="money"><b>' + money(x.p) + '</b></div>' +
       '<div class="refs"><span>平常 <b>' + money(x.typ) + '</b></span><span>30 天最低 <b>' + money(x.low) + '</b></span>' +
-      '<span>最高 <b>' + money(x.high) + '</b></span></div></div>' +
+      '<span>最高 <b>' + money(x.high) + '</b></span></div>' + fpLine(x.fp) + '</div>' +
       '<div class="trend">' + spark(x.h, 720) + '<small>30 天走勢<br>' +
       (x.seen ? x.seen + ' 小時前確認' : '剛剛確認') + '</small><span class="go">去看 →</span></div></a>';
   }

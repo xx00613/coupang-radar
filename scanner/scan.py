@@ -110,9 +110,18 @@ def history(it, now, hours=7 * 24):
     return pts
 
 
+def first_price(it, now):
+    """24 小時內確認過、而且比現價低的新會員首購價；沒有就回 None。"""
+    fp, fps = it.get("fp"), it.get("fps")
+    if fp and fps is not None and now - fps <= 24 and it.get("h") and fp < it["h"][-1][1]:
+        return fp
+    return None
+
+
 def card(key, it, now):
     """官方特價／最近降價共用的商品基本欄位。"""
     return {
+        "fp": first_price(it, now),
         "id": key,
         "name": it["n"],
         "image": it.get("img", ""),
@@ -208,7 +217,7 @@ def price_check(st, now, cfg):
         out.append({
             "id": key, "n": it["n"], "img": it.get("img", ""), "url": it.get("url", ""),
             "r": 1 if it.get("r") else 0, "p": p, "low": low, "typ": typ, "high": high,
-            "d": round(days, 1), "seen": now - ls, "v": v,
+            "d": round(days, 1), "seen": now - ls, "v": v, "fp": first_price(it, now),
             "h": history(it, now, 30 * 24),
         })
     out.sort(key=lambda x: x["n"])
@@ -236,6 +245,7 @@ def build_output(st, now, demo, cfg):
             "expires_at": datetime.fromtimestamp(
                 (d["t"] + cfg["retention"]["deal_max_hours"]) * 3600, timezone.utc).isoformat(),
             "score": score(d, now),
+            "fp": first_price(it, now),
             "history": history(it, now),
         })
     deals.sort(key=lambda x: -x["score"])
@@ -297,6 +307,16 @@ def main(argv=None):
         it["url"] = p.get("productUrl", "")
         it["cat"] = p.get("categoryName", "")
         it["r"] = 1 if p.get("isRocket") else 0
+        # 新會員首購價：只有搜尋結果有這欄；比現價低才記，搜尋看到但沒比較低就清掉
+        if "firstPurchasePrice" in p:
+            try:
+                fp = int(float(p.get("firstPurchasePrice") or 0))
+            except (TypeError, ValueError):
+                fp = 0
+            if 0 < fp < int(float(p.get("productPrice") or 0)):
+                it["fp"], it["fps"] = fp, now
+            else:
+                it.pop("fp", None); it.pop("fps", None)
         srcs = it.setdefault("src", [])
         if label not in srcs:
             srcs.append(label)
