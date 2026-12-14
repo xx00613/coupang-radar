@@ -110,6 +110,62 @@ def history(it, now, hours=7 * 24):
     return pts
 
 
+def card(key, it, now):
+    """官方特價／最近降價共用的商品基本欄位。"""
+    return {
+        "id": key,
+        "name": it["n"],
+        "image": it.get("img", ""),
+        "url": it.get("url", ""),
+        "category": it.get("cat", ""),
+        "rocket": bool(it.get("r")),
+        "price": it["h"][-1][1],
+        "history": history(it, now),
+    }
+
+
+def recent_drops(st, now, rules):
+    """這一輪有看到、而且最近一次變價是降價的商品（還沒上三個主要標籤的）。
+    跟「降價前的那個價格」比，降幅達門檻才列。不靠酷澎的劃線原價。"""
+    ratio = rules.get("recent_drop_ratio", 0.1)
+    window = rules.get("recent_drop_window_hours", 48)
+    out = []
+    for key, it in st["items"].items():
+        h = it.get("h", [])
+        if key in st["deals"] or it.get("ls") != now or len(h) < 2:
+            continue
+        (t_prev, prev), (t_now, price) = h[-2], h[-1]
+        if price < rules["min_price"] or now - t_now > window:
+            continue
+        if price <= prev * (1 - ratio):
+            c = card(key, it, now)
+            c.update({"prev_price": prev, "saved": prev - price,
+                      "discount_pct": round((1 - price / prev) * 100),
+                      "dropped_at": datetime.fromtimestamp(t_now * 3600, timezone.utc).isoformat()})
+            out.append(c)
+    out.sort(key=lambda x: (-x["discount_pct"], -x["saved"]))
+    return out[: rules.get("recent_drop_max", 40)]
+
+
+def goldbox_now(st, now):
+    """這一輪酷澎官方每日特價（金盒）裡的商品，照酷澎給的排名。
+    若比我們記到的上一個價格便宜，順便標出降了多少。"""
+    out = []
+    for key, rank in st.get("goldbox_now", []):
+        it = st["items"].get(key)
+        if not it or it.get("ls") != now:
+            continue
+        c = card(key, it, now)
+        c["rank"] = rank
+        h = it["h"]
+        if len(h) >= 2 and h[-1][1] < h[-2][1]:
+            c["prev_price"] = h[-2][1]
+            c["discount_pct"] = round((1 - h[-1][1] / h[-2][1]) * 100)
+        out.append(c)
+    out.sort(key=lambda x: x["rank"])
+    return out
+
+
 def build_output(st, now, demo, cfg):
     deals = []
     for key, d in st["deals"].items():
@@ -139,6 +195,8 @@ def build_output(st, now, demo, cfg):
         "demo": demo,
         "tracked": len(st["items"]),
         "deals": deals,
+        "recent_drops": recent_drops(st, now, cfg["rules"]),
+        "goldbox": goldbox_now(st, now),
     }
 
 
@@ -174,6 +232,7 @@ def main(argv=None):
     rules = cfg["rules"]
     seen = set()
     new_flags = 0
+    gold = []
     for p, label in products:
         try:
             price = int(float(p.get("productPrice") or 0))
@@ -192,6 +251,8 @@ def main(argv=None):
         if label not in srcs:
             srcs.append(label)
             del srcs[:-5]
+        if label == "goldbox" and all(k != key for k, _ in gold):
+            gold.append([key, int(p.get("rank") or len(gold) + 1)])
         if key in seen:          # 同一輪多個來源重複出現
             continue
         seen.add(key)
@@ -201,6 +262,8 @@ def main(argv=None):
             new_flags += 1
         update_deal(st, key, it, now, price, tags, ref)
 
+    if gold:                     # 金盒這輪沒抓到（失敗）就沿用上一輪的清單
+        st["goldbox_now"] = gold
     ret = cfg["retention"]
     expire_deals(st, now, ret)
     prune(st, now, rules["low_lookback_days"] * 24 + 1, ret["forget_item_after_days"] * 24)

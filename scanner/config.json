@@ -124,7 +124,10 @@
     "low_min_margin": 0.05,
     "bigdrop_lookback_days": 7,
     "bigdrop_ratio": 0.4,
-    "min_price": 30
+    "min_price": 30,
+    "recent_drop_ratio": 0.1,
+    "recent_drop_window_hours": 48,
+    "recent_drop_max": 40
   },
   "retention": {
     "deal_max_hours": 24,

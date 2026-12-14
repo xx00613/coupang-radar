@@ -77,6 +77,14 @@ select,.reload{border:1.5px solid var(--line);background:var(--card);color:var(-
 .none{grid-column:1/-1;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);
   padding:40px 20px;text-align:center;color:var(--muted)}
 
+/* 最近降價／官方特價 */
+.more{padding:8px 0 4px}
+.more h2{font-size:20px;margin:10px 0 2px;display:flex;align-items:center;gap:8px}
+.more .cnt{font-size:13px;font-weight:700;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.more-sub{margin:0;font-size:13.5px;color:var(--muted)}
+.off.soft{background:var(--card);color:var(--brand2);border:1.5px solid var(--brand2);box-shadow:none}
+.rank{position:absolute;top:10px;left:10px;background:#1c1917;color:#fff;font-weight:800;font-size:12px;padding:1px 7px;border-radius:8px}
+
 /* 問答 */
 .qa{padding:22px 0}
 .qa h2,.fine h2{font-size:20px;margin:0 0 12px}
@@ -142,6 +150,18 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       <span><i class="b-cut">💸 狂降4成</i>：比這週最常見的價格便宜 4 成以上</span>
     </div>
     <div class="list" id="list" aria-live="polite"><div class="none">讀取中…</div></div>
+
+    <section class="more" id="drops-sec" hidden>
+      <h2>📉 最近降價 <span class="cnt" id="drops-n"></span></h2>
+      <p class="more-sub">跟我上一次記到的價格比，這 2 天內便宜 1 成以上的。還沒到上面三個標籤的程度，但值得看一眼。</p>
+      <div class="list" id="drops"></div>
+    </section>
+
+    <section class="more" id="gold-sec" hidden>
+      <h2>🏷️ 今日酷澎官方特價 <span class="cnt" id="gold-n"></span></h2>
+      <p class="more-sub">酷澎每天自己挑的特價（金盒）。這是酷澎的推薦，不一定是歷史低價；有比我上次記到的便宜，會另外標出降了幾 %。</p>
+      <div class="list" id="gold"></div>
+    </section>
 
     <section class="qa">
       <h2>省錢仔答客問</h2>
@@ -245,10 +265,13 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       price: function(a,b){return a.price - b.price}
     }[sort]);
 
+    renderMore();
     var list = $("list");
     if (!items.length){
+      var extra = (data.recent_drops || []).length || (data.goldbox || []).length;
       list.innerHTML = '<div class="none">' + (all.length ? "這個分類現在沒有東西，換一個看看。"
-        : "現在沒有特別便宜的。<br>酷澎今天很乖，晚點再來看看 👀") + '</div>';
+        : "現在沒有便宜到上榜的。" + (extra ? "<br>先往下看「最近降價」和「今日官方特價」👇"
+        : "<br>酷澎今天很乖，晚點再來看看 👀")) + '</div>';
       return;
     }
     list.innerHTML = items.map(function(d){
@@ -262,6 +285,35 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
         '<div class="trend">' + spark(d.history) +
         '<small>' + since(d.found_at) + '抓到<br>' + remain(d.expires_at) + '</small>' +
         '<span class="go">去看 →</span></div></a>';
+    }).join("");
+  }
+
+  // 最近降價、官方特價：簡化版卡片
+  function mini(d, corner, note){
+    return '<a class="item" href="' + esc(okUrl(d.url)) + '" target="_blank" rel="sponsored nofollow noopener">' +
+      pic(d) + corner +
+      '<div class="info"><div class="badges">' + (d.rocket ? '<span>🚀 火箭</span>' : '') + '</div>' +
+      '<div class="title">' + esc(d.name) + '</div>' +
+      '<div class="money"><b>' + money(d.price) + '</b>' +
+      (d.prev_price ? '<s>上次 ' + money(d.prev_price) + '</s><span>省 ' + money(d.prev_price - d.price) + '</span>' : '') +
+      '</div></div>' +
+      '<div class="trend">' + spark(d.history) + '<small>' + note + '</small><span class="go">去看 →</span></div></a>';
+  }
+  function renderMore(){
+    var drops = (data.recent_drops || []).filter(function(d){return filter !== "rocket" || d.rocket});
+    var gold = (data.goldbox || []).filter(function(d){return filter !== "rocket" || d.rocket});
+    var showDrops = drops.length && (filter === "all" || filter === "rocket");
+    var showGold = gold.length && (filter === "all" || filter === "rocket");
+    $("drops-sec").hidden = !showDrops;
+    $("gold-sec").hidden = !showGold;
+    $("drops-n").textContent = drops.length;
+    $("gold-n").textContent = gold.length;
+    $("drops").innerHTML = drops.map(function(d){
+      return mini(d, '<span class="off">-' + d.discount_pct + '%</span>', since(d.dropped_at) + '降價');
+    }).join("");
+    $("gold").innerHTML = gold.map(function(d){
+      var corner = d.discount_pct ? '<span class="off soft">-' + d.discount_pct + '%</span>' : '<span class="rank">#' + d.rank + '</span>';
+      return mini(d, corner, '酷澎今日特價 #' + d.rank);
     }).join("");
   }
 
