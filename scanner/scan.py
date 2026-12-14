@@ -118,9 +118,10 @@ def first_price(it, now):
     return None
 
 
-def card(key, it, now):
+def card(key, it, now, cfg):
     """官方特價／最近降價共用的商品基本欄位。"""
     return {
+        "g": group(it, cfg),
         "fp": first_price(it, now),
         "id": key,
         "name": it["n"],
@@ -133,9 +134,10 @@ def card(key, it, now):
     }
 
 
-def recent_drops(st, now, rules):
+def recent_drops(st, now, cfg):
     """這一輪有看到、而且最近一次變價是降價的商品（還沒上三個主要標籤的）。
     跟「降價前的那個價格」比，降幅達門檻才列。不靠酷澎的劃線原價。"""
+    rules = cfg["rules"]
     ratio = rules.get("recent_drop_ratio", 0.1)
     window = rules.get("recent_drop_window_hours", 48)
     out = []
@@ -147,7 +149,7 @@ def recent_drops(st, now, rules):
         if price < rules["min_price"] or now - t_now > window:
             continue
         if price <= prev * (1 - ratio):
-            c = card(key, it, now)
+            c = card(key, it, now, cfg)
             c.update({"prev_price": prev, "saved": prev - price,
                       "discount_pct": round((1 - price / prev) * 100),
                       "dropped_at": datetime.fromtimestamp(t_now * 3600, timezone.utc).isoformat()})
@@ -156,24 +158,51 @@ def recent_drops(st, now, rules):
     return out[: rules.get("recent_drop_max", 40)]
 
 
-def c3_labels(cfg):
-    """3C 家電來源的標籤：設定裡的分類與關鍵字。"""
+def group(it, cfg):
+    """商品歸哪個分類（頁面分類按鈕用）：最近一次從哪個分類熱銷看到就歸哪類；
+    只從關鍵字搜到的歸 keyword_group（3C 家電關鍵字＝家電數位）；只出現在金盒的歸「其他」。"""
     src = cfg["sources"]
-    return {f"cat:{c}" for c in src.get("categories", [])} | {f"kw:{k}" for k in src.get("keywords", [])}
+    names = src.get("category_names", {})
+    labels = it.get("src", [])
+    for s in reversed(labels):
+        if s.startswith("cat:") and s[4:] in names:
+            return names[s[4:]]
+    if any(s.startswith("kw:") for s in labels):
+        return src.get("keyword_group", "其他")
+    return "其他"
+
+
+def priority_groups(cfg):
+    """3C 家電相關的分類名（金盒與分類按鈕排前面）。"""
+    src = cfg["sources"]
+    names = src.get("category_names", {})
+    return [names[str(c)] for c in src.get("priority_categories", []) if str(c) in names]
+
+
+def group_list(st, now, cfg):
+    """分類按鈕：3C 家電相關的排前面，其餘照商品數多到少。只算 7 天內還看得到的商品。"""
+    cnt = {}
+    for it in st["items"].values():
+        if it.get("h") and now - it.get("ls", now) <= 7 * 24:
+            g = group(it, cfg)
+            cnt[g] = cnt.get(g, 0) + 1
+    pri = priority_groups(cfg)
+    order = sorted(cnt, key=lambda g: (g not in pri, pri.index(g) if g in pri else 0, g == "其他", -cnt[g]))
+    return [{"name": g, "count": cnt[g]} for g in order]
 
 
 def goldbox_now(st, now, cfg):
     """這一輪酷澎官方每日特價（金盒）裡的商品。3C 家電（也出現在 3C 分類／關鍵字的）排前面，
     其餘照酷澎給的排名。若比我們記到的上一個價格便宜，順便標出降了多少。"""
-    c3 = c3_labels(cfg)
+    pri = set(priority_groups(cfg))
     out = []
     for key, rank in st.get("goldbox_now", []):
         it = st["items"].get(key)
         if not it or it.get("ls") != now:
             continue
-        c = card(key, it, now)
+        c = card(key, it, now, cfg)
         c["rank"] = rank
-        c["c3"] = bool(c3 & set(it.get("src", [])))
+        c["c3"] = c["g"] in pri
         h = it["h"]
         if len(h) >= 2 and h[-1][1] < h[-2][1]:
             c["prev_price"] = h[-2][1]
@@ -189,13 +218,11 @@ def price_check(st, now, cfg):
     from detect import typical_price
     from store import price_hours
     rules = cfg["rules"]
-    src = cfg["sources"]
-    allowed = c3_labels(cfg)     # 金盒不算：查價只放 3C 家電
     out = []
     for key, it in st["items"].items():
         h = it.get("h", [])
         ls = it.get("ls", now)
-        if not h or now - ls > 7 * 24 or not allowed & set(it.get("src", [])):
+        if not h or now - ls > 7 * 24:
             continue
         p = h[-1][1]
         if p < rules["min_price"]:
@@ -215,7 +242,7 @@ def price_check(st, now, cfg):
         else:
             v = "normal"
         out.append({
-            "id": key, "n": it["n"], "img": it.get("img", ""), "url": it.get("url", ""),
+            "id": key, "n": it["n"], "g": group(it, cfg), "img": it.get("img", ""), "url": it.get("url", ""),
             "r": 1 if it.get("r") else 0, "p": p, "low": low, "typ": typ, "high": high,
             "d": round(days, 1), "seen": now - ls, "v": v, "fp": first_price(it, now),
             "h": history(it, now, 30 * 24),
@@ -235,6 +262,7 @@ def build_output(st, now, demo, cfg):
             "image": it.get("img", ""),
             "url": it.get("url", ""),
             "category": it.get("cat", ""),
+            "g": group(it, cfg),
             "rocket": bool(it.get("r")),
             "price": d["price"],
             "ref_price": d["ref"],
@@ -255,7 +283,8 @@ def build_output(st, now, demo, cfg):
         "demo": demo,
         "tracked": len(st["items"]),
         "deals": deals,
-        "recent_drops": recent_drops(st, now, cfg["rules"]),
+        "groups": group_list(st, now, cfg),
+        "recent_drops": recent_drops(st, now, cfg),
         "goldbox": goldbox_now(st, now, cfg) if cfg["sources"].get("goldbox") else [],
     }
 
