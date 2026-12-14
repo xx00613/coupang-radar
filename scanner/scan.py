@@ -156,6 +156,16 @@ def group(it, cfg):
     return "其他"
 
 
+def in_scope(it, cfg):
+    """這個商品是不是來自「目前設定」的分類／關鍵字／金盒。
+    設定改掉的分類（例如拿掉的服飾）留在紀錄裡的舊商品，不再顯示在分類、查價和清單。"""
+    src = cfg["sources"]
+    ok = {f"cat:{c}" for c in src.get("categories", [])} | {f"kw:{k}" for k in src.get("keywords", [])}
+    if src.get("goldbox"):
+        ok.add("goldbox")
+    return bool(ok & set(it.get("src", [])))
+
+
 def priority_groups(cfg):
     """3C 家電相關的分類名（金盒與分類按鈕排前面）。"""
     src = cfg["sources"]
@@ -167,7 +177,7 @@ def group_list(st, now, cfg):
     """分類按鈕：3C 家電相關的排前面，其餘照商品數多到少。只算 7 天內還看得到的商品。"""
     cnt = {}
     for it in st["items"].values():
-        if it.get("h") and now - it.get("ls", now) <= 7 * 24:
+        if it.get("h") and now - it.get("ls", now) <= 7 * 24 and in_scope(it, cfg):
             g = group(it, cfg)
             cnt[g] = cnt.get(g, 0) + 1
     pri = priority_groups(cfg)
@@ -204,7 +214,7 @@ def price_check(st, now, cfg):
     out = []
     for key, it in st["items"].items():
         ls = it.get("ls", now)
-        if now - ls > 7 * 24:
+        if now - ls > 7 * 24 or not in_scope(it, cfg):
             continue
         a = assess(it, now, rules)
         if not a:
@@ -224,6 +234,8 @@ def build_output(st, now, demo, cfg):
     deals = []
     for key, d in st["deals"].items():
         it = st["items"][key]
+        if not in_scope(it, cfg):
+            continue
         deals.append({
             "id": key,
             "name": it["n"],
