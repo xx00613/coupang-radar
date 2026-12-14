@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from coupang_api import ApiError, BudgetExceeded, CoupangClient  # noqa: E402
-from detect import evaluate, expire_deals, score, update_deal  # noqa: E402
+from detect import assess, refresh_deals, score  # noqa: E402
 from store import item_key, load_state, prune, record, save_state  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
@@ -142,31 +142,6 @@ def card(key, it, now, cfg):
     }
 
 
-def recent_drops(st, now, cfg):
-    """這一輪有看到、而且最近一次變價是降價的商品（還沒上三個主要標籤的）。
-    跟「降價前的那個價格」比，降幅達門檻才列。不靠酷澎的劃線原價。"""
-    rules = cfg["rules"]
-    ratio = rules.get("recent_drop_ratio", 0.1)
-    window = rules.get("recent_drop_window_hours", 48)
-    out = []
-    for key, it in st["items"].items():
-        h = it.get("h", [])
-        # 分類與關鍵字是輪流掃的，所以看「最近幾小時內有確認過價格」而不是只看這一輪
-        if key in st["deals"] or now - it.get("ls", -1e9) > rules.get("recent_seen_hours", 4) or len(h) < 2:
-            continue
-        (t_prev, prev), (t_now, price) = h[-2], h[-1]
-        if price < rules["min_price"] or now - t_now > window:
-            continue
-        if price <= prev * (1 - ratio):
-            c = card(key, it, now, cfg)
-            c.update({"prev_price": prev, "saved": prev - price,
-                      "discount_pct": round((1 - price / prev) * 100),
-                      "dropped_at": datetime.fromtimestamp(t_now * 3600, timezone.utc).isoformat()})
-            out.append(c)
-    out.sort(key=lambda x: (-x["discount_pct"], -x["saved"]))
-    return out[: rules.get("recent_drop_max", 40)]
-
-
 def group(it, cfg):
     """商品歸哪個分類（頁面分類按鈕用）：最近一次從哪個分類熱銷看到就歸哪類；
     只從關鍵字搜到的歸 keyword_group（3C 家電關鍵字＝家電數位）；只出現在金盒的歸「其他」。"""
@@ -202,7 +177,7 @@ def group_list(st, now, cfg):
 
 def goldbox_now(st, now, cfg):
     """這一輪酷澎官方每日特價（金盒）裡的商品。3C 家電（也出現在 3C 分類／關鍵字的）排前面，
-    其餘照酷澎給的排名。若比我們記到的上一個價格便宜，順便標出降了多少。"""
+    其餘照酷澎給的排名。有平常價、而且比平常便宜 5% 以上的，標出便宜幾 %。"""
     pri = set(priority_groups(cfg))
     out = []
     for key, rank in st.get("goldbox_now", []):
@@ -212,48 +187,32 @@ def goldbox_now(st, now, cfg):
         c = card(key, it, now, cfg)
         c["rank"] = rank
         c["c3"] = c["g"] in pri
-        h = it["h"]
-        if len(h) >= 2 and h[-1][1] < h[-2][1]:
-            c["prev_price"] = h[-2][1]
-            c["discount_pct"] = round((1 - h[-1][1] / h[-2][1]) * 100)
+        a = assess(it, now, cfg["rules"])     # 有平常價、而且比平常便宜 5% 以上才標折扣
+        if a and a["typ"] and a["pct"] >= 5:
+            c["ref_price"] = a["typ"]
+            c["discount_pct"] = a["pct"]
         out.append(c)
     out.sort(key=lambda x: (not x["c3"], x["rank"]))
     return out
 
 
 def price_check(st, now, cfg):
-    """查價用：每個追蹤中的商品，給 30 天最低／平常價／最高與「買不買」建議。
-    v（建議）：new 紀錄不夠｜low 30天最低｜cheap 比平常便宜｜normal 差不多｜pricey 比平常貴"""
-    from detect import typical_price
-    from store import price_hours
+    """查價用：每個 7 天內還看得到的商品，給平常價／30 天最低／最高與「買不買」建議。
+    判斷全部交給 detect.assess（跟上榜用同一套標準）。
+    v（建議）：new 紀錄不夠｜low 追蹤以來最低｜cheap 比平常便宜｜normal 差不多｜pricey 比平常貴"""
     rules = cfg["rules"]
     out = []
     for key, it in st["items"].items():
-        h = it.get("h", [])
         ls = it.get("ls", now)
-        if not h or now - ls > 7 * 24:
+        if now - ls > 7 * 24:
             continue
-        p = h[-1][1]
-        if p < rules["min_price"]:
+        a = assess(it, now, rules)
+        if not a:
             continue
-        hrs30 = price_hours(it, now - 30 * 24, now + 1)
-        low, high = min(hrs30), max(hrs30)
-        typ = typical_price(it, now - 7 * 24, now + 1) or p
-        days = (now - it.get("fs", now)) / 24
-        if days < 3:
-            v = "new"
-        elif p <= low and low < high:
-            v = "low"
-        elif p <= typ * 0.95:
-            v = "cheap"
-        elif p >= typ * 1.10:
-            v = "pricey"
-        else:
-            v = "normal"
         out.append({
             "id": key, "n": it["n"], "g": group(it, cfg), "img": it.get("img", ""), "url": it.get("url", ""),
-            "r": 1 if it.get("r") else 0, "p": p, "low": low, "typ": typ, "high": high,
-            "d": round(days, 1), "seen": now - ls, "v": v, "fp": first_price(it, now),
+            "r": 1 if it.get("r") else 0, "p": a["price"], "low": a["low"], "typ": a["typ"] or a["price"],
+            "high": a["high"], "d": a["days"], "seen": now - ls, "v": a["verdict"], "fp": first_price(it, now),
             "h": history(it, now, 30 * 24),
         })
     out.sort(key=lambda x: x["n"])
@@ -279,11 +238,12 @@ def build_output(st, now, demo, cfg):
             "discount_pct": round((1 - d["price"] / d["ref"]) * 100) if d["ref"] else 0,
             "tags": d["tags"],
             "found_at": datetime.fromtimestamp(d["t"] * 3600, timezone.utc).isoformat(),
-            "expires_at": datetime.fromtimestamp(
-                (d["t"] + cfg["retention"]["deal_max_hours"]) * 3600, timezone.utc).isoformat(),
+            "low30": d["low"],
+            "days": d["days"],
+            "seen": now - it.get("ls", now),
             "score": score(d, now),
             "fp": first_price(it, now),
-            "history": history(it, now),
+            "history": history(it, now, 30 * 24),
         })
     deals.sort(key=lambda x: -x["score"])
     return {
@@ -293,7 +253,6 @@ def build_output(st, now, demo, cfg):
         "tracked": len(st["items"]),
         "deals": deals,
         "groups": group_list(st, now, cfg),
-        "recent_drops": recent_drops(st, now, cfg),
         "goldbox": goldbox_now(st, now, cfg) if cfg["sources"].get("goldbox") else [],
     }
 
@@ -364,17 +323,13 @@ def main(argv=None):
         if key in seen:          # 同一輪多個來源重複出現
             continue
         seen.add(key)
-        prev_price, prev_seen = record(it, now, price)
-        tags, ref = evaluate(it, now, price, prev_price, prev_seen, rules)
-        if tags and key not in st["deals"]:
-            new_flags += 1
-        update_deal(st, key, it, now, price, tags, ref)
+        record(it, now, price)
 
     if gold:                     # 金盒這輪沒抓到（失敗）就沿用上一輪的清單
         st["goldbox_now"] = gold
     ret = cfg["retention"]
-    expire_deals(st, now, ret)
-    prune(st, now, rules["low_lookback_days"] * 24 + 1, ret["forget_item_after_days"] * 24)
+    prune(st, now, rules["typical_lookback_days"] * 24 + 1, ret["forget_item_after_days"] * 24)
+    new_flags = refresh_deals(st, now, rules, ret)
     st["last_run"] = now
     save_state(st, a.state)
 

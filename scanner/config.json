@@ -122,23 +122,20 @@
     "categories_per_run": 5
   },
   "rules": {
-    "misprice_drop_ratio": 0.5,
-    "misprice_window_hours": 4,
-    "history_required_days": 7,
-    "low_lookback_days": 30,
-    "low_min_margin": 0.05,
-    "bigdrop_lookback_days": 7,
-    "bigdrop_ratio": 0.4,
-    "min_price": 30,
-    "recent_drop_ratio": 0.1,
-    "recent_drop_window_hours": 48,
-    "recent_drop_max": 40,
-    "recent_seen_hours": 4
+    "_note": "2026-12-14 改：一律跟「平常價」比（這次變價前 30 天的停留時數中位數），不跟上一個價格比。",
+    "typical_lookback_days": 30,
+    "min_history_days": 3,
+    "misprice_min_history_hours": 24,
+    "deal_min_ratio": 0.1,
+    "bigdrop_ratio": 0.3,
+    "misprice_ratio": 0.5,
+    "cheap_verdict_ratio": 0.05,
+    "pricey_verdict_ratio": 0.1,
+    "min_price": 30
   },
   "retention": {
-    "deal_max_hours": 24,
     "drop_if_unseen_hours": 5,
     "forget_item_after_days": 30,
-    "_note": "分類每 2 小時、關鍵字約 3.5 小時才會再看到同一件，所以「沒看到就下榜」要大於 3.5 小時。"
+    "_note": "同一件商品約 2～4 小時才會再看到一次；超過 drop_if_unseen_hours 沒確認價格就先下榜。價格漲回平常價也會下榜。"
   }
 }

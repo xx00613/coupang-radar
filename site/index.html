@@ -6,6 +6,20 @@
 <title>省錢仔撿漏雷達｜酷澎現在買划算嗎？價格走勢、30 天最低一查就知道</title>
 <meta name="description" content="省錢仔一天記好幾次酷澎價格，3C 家電、廚房、居家、美妝、保健、寵物都有，依分類看。想買什麼先搜一下：30 天最低、平常賣多少、現在該買還是再等等，一次看懂；突然大降價的也幫你列出來。">
 <meta name="theme-color" content="#14532d">
+<script>
+// GA4（跟省錢仔部落格同一個資源 G-XXQ2YM39XN，報表用主機名稱 deals.newplayerjino.com 分開看）
+// 只在正式網址載入，本機預覽不會灌進數據
+(function(){
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  if (location.hostname !== "deals.newplayerjino.com") return;
+  var s = document.createElement("script");
+  s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=G-XXQ2YM39XN";
+  document.head.appendChild(s);
+  gtag("js", new Date());
+  gtag("config", "G-XXQ2YM39XN");
+})();
+</script>
 <style>
 :root{
   --bg:#fbfaf6; --card:#fff; --ink:#1c1917; --muted:#78716c; --line:#ebe7df;
@@ -76,6 +90,10 @@ select,.reload{border:1.5px solid var(--line);background:var(--card);color:var(-
 .go{font-size:13px;font-weight:700;color:var(--brand2);white-space:nowrap}
 .none{grid-column:1/-1;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);
   padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* 主清單標題 */
+.sec-h{font-size:20px;margin:26px 0 2px}
+.sec-h .cnt{font-size:14px;color:var(--muted);font-weight:600}
 
 /* 分類 */
 .cats-row{display:flex;gap:8px;align-items:center;margin-top:18px}
@@ -160,20 +178,22 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
     </section>
   </div>
 
+  <div class="wrap"><h2 class="sec-h">💰 現在真的便宜 <span class="cnt" id="deal-n"></span></h2>
+    <p class="more-sub">跟它自己「平常賣多少」比，便宜 1 成以上才放，漲價後再降回原價的不算。新商品要記滿 3 天才會判斷。</p></div>
   <div class="ctrl">
     <div class="wrap">
       <div class="chips" role="group" aria-label="篩選">
         <button class="chip" data-f="all" aria-pressed="true">全部 <span class="n" id="n-all"></span></button>
-        <button class="chip" data-f="misprice" aria-pressed="false">🚨 暴跌 <span class="n" id="n-misprice"></span></button>
-        <button class="chip" data-f="low" aria-pressed="false">📉 30天最低 <span class="n" id="n-low"></span></button>
-        <button class="chip" data-f="bigdrop" aria-pressed="false">💸 狂降4成 <span class="n" id="n-bigdrop"></span></button>
+        <button class="chip" data-f="misprice" aria-pressed="false">🚨 疑似標錯 <span class="n" id="n-misprice"></span></button>
+        <button class="chip" data-f="low" aria-pressed="false">📉 追蹤以來最低 <span class="n" id="n-low"></span></button>
+        <button class="chip" data-f="bigdrop" aria-pressed="false">💸 便宜3成以上 <span class="n" id="n-bigdrop"></span></button>
         <button class="chip" data-f="rocket" aria-pressed="false">🚀 火箭速配 <span class="n" id="n-rocket"></span></button>
       </div>
       <select id="sort" aria-label="排序">
         <option value="score">省錢仔推薦</option>
         <option value="pct">折扣最深</option>
         <option value="saved">省最多錢</option>
-        <option value="new">剛抓到</option>
+        <option value="new">剛降價</option>
         <option value="price">便宜的先</option>
       </select>
       <button class="reload" id="reload" type="button" aria-label="重新整理"><span id="ri">⟳</span></button>
@@ -182,21 +202,15 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 
   <div class="wrap">
     <div class="how">
-      <span><i class="b-crash">🚨 暴跌</i>：幾小時內直接少一半以上，很可能是標錯</span>
-      <span><i class="b-month">📉 30天最低</i>：比這個月記到的最低價再低 5%</span>
-      <span><i class="b-cut">💸 狂降4成</i>：比這週最常見的價格便宜 4 成以上</span>
+      <span><i class="b-crash">🚨 疑似標錯</i>：比平常價便宜一半以上，很可能是標錯</span>
+      <span><i class="b-month">📉 追蹤以來最低</i>：比我記到的任何一次都便宜</span>
+      <span><i class="b-cut">💸 便宜3成以上</i>：比平常價便宜 3 成以上</span>
     </div>
     <div class="list" id="list" aria-live="polite"><div class="none">讀取中…</div></div>
 
-    <section class="more" id="drops-sec" hidden>
-      <h2>📉 最近降價 <span class="cnt" id="drops-n"></span></h2>
-      <p class="more-sub">跟我上一次記到的價格比，這 2 天內便宜 1 成以上的。還沒到上面三個標籤的程度，但值得看一眼。</p>
-      <div class="list" id="drops"></div>
-    </section>
-
     <section class="more" id="gold-sec" hidden>
       <h2>🏷️ 今日酷澎官方特價 <span class="cnt" id="gold-n"></span></h2>
-      <p class="more-sub">酷澎每天自己挑的特價（金盒），3C 家電、廚房、居家排前面。這是酷澎的推薦，不一定是歷史低價；有比我上次記到的便宜，會另外標出降了幾 %。</p>
+      <p class="more-sub">酷澎每天自己挑的特價（金盒），3C 家電、廚房、居家排前面。這是酷澎的推薦，<b>不一定比平常便宜</b>；有比平常價便宜的，左上角會標出便宜幾 %。</p>
       <div class="list" id="gold"></div>
     </section>
 
@@ -206,13 +220,13 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
         <article><h3>這些便宜是怎麼抓到的？</h3>
           <p>用酷澎官方提供給分潤夥伴的資料，每小時掃特價區、各分類熱銷和一大串常用品關鍵字，把每個商品每個規格的價格記下來，跟它自己的過去比。</p></article>
         <article><h3>「平常」那個價格是哪來的？</h3>
-          <p>是我自己記下來的實際售價，不是頁面上的劃線價。劃線價很多是灌水的，拿來算折扣會看起來很划算但其實沒有。</p></article>
+          <p>是我自己記下來的實際售價：這次降價之前、過去 30 天裡它大部分時間賣的價格。不是頁面上的劃線價（很多是灌水的），也不是「上一次」的價格，所以先漲價再降回來的假特價騙不到我。</p></article>
         <article><h3>走勢圖怎麼看？</h3>
-          <p>灰線是過去 7 天的價格，最右邊那個點是現在。前面都平平的、最後突然往下掉，通常就是真的撿到了。</p></article>
+          <p>灰線是過去 30 天的價格，最右邊那個點是現在。前面都平平的、最後突然往下掉，通常就是真的撿到了；如果前面先往上跳再掉回來，那只是回到原價。</p></article>
         <article><h3>價格怪到不像真的，會被砍單嗎？</h3>
           <p>有可能。標錯的價格有時照常出貨，有時會被取消退款，結果看酷澎怎麼處理。要衝就早點衝，衝了也別太難過。</p></article>
         <article><h3>為什麼有時候只有幾件？</h3>
-          <p>我只放跟平常比真的有差的，普通小特價不放。每件最多掛 24 小時，價格漲回去或找不到就自動拿掉。新上架的商品要記滿 7 天，才會判斷 30 天最低和狂降。</p></article>
+          <p>我只放比平常價便宜 1 成以上的，普通小特價不放。價格漲回去、或太久沒確認到價格，就自動拿掉。新商品要記滿 3 天才會判斷（疑似標錯價記滿 1 天就會抓）。另外我只看得到標價，折價券、會員價、刷卡回饋不算在內，結帳可能更便宜。</p></article>
       </div>
     </section>
 
@@ -227,7 +241,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 
 <script>
 (function(){
-  var TAG = {misprice:["🚨 暴跌","b-crash"], low:["📉 30天最低","b-month"], bigdrop:["💸 狂降4成","b-cut"]};
+  var TAG = {misprice:["🚨 疑似標錯","b-crash"], low:["📉 追蹤以來最低","b-month"], bigdrop:["💸 便宜3成以上","b-cut"]};
   var COLORS = ["#166534","#2563eb","#c2410c","#7c3aed","#be123c","#0e7490","#a16207","#4d7c0f"];
   var data = null, filter = "all", sort = "score", cat = "all";
   var $ = function(id){return document.getElementById(id)};
@@ -238,10 +252,6 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
     if (m < 60) return m + " 分鐘前";
     var h = Math.round(m / 60);
     return h < 48 ? h + " 小時前" : Math.round(h / 24) + " 天前";
-  }
-  function remain(iso){
-    var h = Math.round((new Date(iso) - Date.now()) / 3600000);
-    return h > 0 ? "還會掛 " + h + " 小時" : "快下架了";
   }
   function esc(s){return String(s == null ? "" : s).replace(/[&<>"']/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -292,6 +302,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
     $("s-best").textContent = all.length ? money(Math.max.apply(null, all.map(function(d){return d.saved}))) : "–";
     $("s-time").textContent = since(data.generated_at);
     $("n-all").textContent = all.length;
+    $("deal-n").textContent = all.length + " 件";
     ["misprice","low","bigdrop"].forEach(function(t){
       $("n-" + t).textContent = all.filter(function(d){return d.tags.indexOf(t) >= 0}).length;
     });
@@ -309,9 +320,9 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
     renderMore();
     var list = $("list");
     if (!items.length){
-      var extra = !$("drops-sec").hidden || !$("gold-sec").hidden;
+      var extra = !$("gold-sec").hidden;
       list.innerHTML = '<div class="none">' + (all.length ? "這個篩選現在沒有東西，換一個看看。"
-        : (cat === "all" ? "" : "「" + esc(cat) + "」") + "現在沒有便宜到上榜的。" + (extra ? "<br>先往下看「最近降價」和「今日官方特價」👇"
+        : (cat === "all" ? "" : "「" + esc(cat) + "」") + "現在沒有比平常便宜 1 成以上的。" + (extra ? "<br>可以先往下看「今日酷澎官方特價」👇"
         : "<br>酷澎今天很乖，晚點再來看看 👀")) + '</div>';
       return;
     }
@@ -322,9 +333,11 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
         '<div class="info"><div class="badges">' + badges + (d.rocket ? '<span>🚀</span>' : '') + '</div>' +
         '<div class="title">' + esc(d.name) + '</div>' +
         '<div class="money"><b>' + money(d.price) + '</b><s>平常 ' + money(d.ref_price) + '</s>' +
-        '<span>省 ' + money(d.saved) + '</span></div>' + fpLine(d.fp) + '</div>' +
-        '<div class="trend">' + spark(d.history) +
-        '<small>' + since(d.found_at) + '抓到<br>' + remain(d.expires_at) + '</small>' +
+        '<span>省 ' + money(d.saved) + '</span></div>' +
+        '<div class="refs"><span>30 天最低 <b>' + money(d.low30) + '</b></span><span>已追蹤 ' + Math.max(1, Math.round(d.days)) + ' 天</span></div>' +
+        fpLine(d.fp) + '</div>' +
+        '<div class="trend">' + spark(d.history, 720) +
+        '<small>30 天走勢<br>' + since(d.found_at) + '降到這價</small>' +
         '<span class="go">去看 →</span></div></a>';
     }).join("");
   }
@@ -334,29 +347,22 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
     return fp ? '<div class="fp">🆕 酷澎新會員首購 <b>' + money(fp) + '</b></div>' : '';
   }
 
-  // 最近降價、官方特價：簡化版卡片
+  // 官方特價：簡化版卡片
   function mini(d, corner, note){
     return '<a class="item" href="' + esc(okUrl(d.url)) + '" target="_blank" rel="sponsored nofollow noopener">' +
       pic(d) + corner +
       '<div class="info"><div class="badges">' + (d.rocket ? '<span>🚀 火箭</span>' : '') + '</div>' +
       '<div class="title">' + esc(d.name) + '</div>' +
       '<div class="money"><b>' + money(d.price) + '</b>' +
-      (d.prev_price ? '<s>上次 ' + money(d.prev_price) + '</s><span>省 ' + money(d.prev_price - d.price) + '</span>' : '') +
+      (d.ref_price ? '<s>平常 ' + money(d.ref_price) + '</s><span>省 ' + money(d.ref_price - d.price) + '</span>' : '') +
       '</div>' + fpLine(d.fp) + '</div>' +
       '<div class="trend">' + spark(d.history) + '<small>' + note + '</small><span class="go">去看 →</span></div></a>';
   }
   function renderMore(){
-    var drops = (data.recent_drops || []).filter(function(d){return inCat(d) && (filter !== "rocket" || d.rocket)});
     var gold = (data.goldbox || []).filter(function(d){return inCat(d) && (filter !== "rocket" || d.rocket)});
-    var showDrops = drops.length && (filter === "all" || filter === "rocket");
     var showGold = gold.length && (filter === "all" || filter === "rocket");
-    $("drops-sec").hidden = !showDrops;
     $("gold-sec").hidden = !showGold;
-    $("drops-n").textContent = drops.length;
     $("gold-n").textContent = gold.length;
-    $("drops").innerHTML = drops.map(function(d){
-      return mini(d, '<span class="off">-' + d.discount_pct + '%</span>', since(d.dropped_at) + '降價');
-    }).join("");
     $("gold").innerHTML = gold.map(function(d){
       var corner = d.discount_pct ? '<span class="off soft">-' + d.discount_pct + '%</span>' : '<span class="rank">#' + d.rank + '</span>';
       return mini(d, corner, '酷澎今日特價 #' + d.rank);
@@ -366,7 +372,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
   // ── 買前查價 ──
   var items = null, itemsLoading = null;
   var VERD = {
-    low:    function(x){return ["v-low", "🟢 現在是 30 天最低價，可以買"]},
+    low:    function(x){return ["v-low", "🟢 現在是追蹤 " + Math.max(1, Math.round(x.d)) + " 天來最低價，可以買"]},
     cheap:  function(x){return ["v-cheap", "🟢 比平常便宜 " + Math.round((1 - x.p / x.typ) * 100) + "%，划算"]},
     normal: function(x){return ["v-normal", x.low === x.high ? "🟡 這陣子價格很穩，沒有特別便宜" : "🟡 跟平常差不多，不急可以等降價"]},
     pricey: function(x){return ["v-pricey", "🔴 比平常貴 " + Math.round((x.p / x.typ - 1) * 100) + "%，建議再等等"]},
@@ -415,14 +421,36 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       if (!hits.length){
         hint.innerHTML = q ? "找不到" + esc(where) + "的「" + esc(q) + "」。" + (cat !== "all" ? "把分類切回「全部」再搜搜看，或" : "") +
           "換個說法試試，例如品牌名或「吹風機」這種品類。" : esc(where) + "還沒有商品。";
-        res.innerHTML = ""; return;
+        res.innerHTML = ""; logSearch(q, 0); return;
       }
       var good = hits.filter(function(x){return x.v === "low" || x.v === "cheap"}).length;
       hint.textContent = (q ? where + "找到 " : where + "共 ") + hits.length + " 件" + (good ? "，其中 " + good + " 件現在比平常便宜（排最前面）" : "") +
         (hits.length > 30 ? "。只顯示前 30 件" + (q ? "，打更精確一點會更準。" : "，可以再打字縮小範圍。") : "。");
       res.innerHTML = hits.slice(0, 30).map(checkCard).join("");
+      logSearch(q, hits.length);
     }).catch(function(){ hint.textContent = "查價資料讀不到，等一下再試試。"; });
   }
+  // ── 網站分析（GA4）──
+  function track(name, params){ try { gtag("event", name, params || {}); } catch (e) {} }
+  var logTimer, lastLogged = "";
+  function logSearch(q, n){
+    clearTimeout(logTimer);
+    if (!q || q.length < 2) return;
+    logTimer = setTimeout(function(){
+      var key = q + "|" + cat;
+      if (key === lastLogged) return;
+      lastLogged = key;
+      track("search", {search_term: q, search_category: cat, results: n});
+      if (!n) track("search_no_results", {search_term: q, search_category: cat});
+    }, 1500);
+  }
+  // 點「去看」：分開記是從哪一區點出去的
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a.item"); if (!a) return;
+    var where = a.closest("#qres") ? "click_price_check" : a.closest("#gold") ? "click_goldbox" : "click_deal_list";
+    track(where, {item_name: (a.querySelector(".title") || {}).textContent || "", category: cat});
+  });
+
   var qTimer;
   $("q").addEventListener("input", function(){ clearTimeout(qTimer); qTimer = setTimeout(search, 250); });
   $("q").addEventListener("focus", function(){ loadItems().catch(function(){}); }, {once: true});
@@ -443,6 +471,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
   $("cats").addEventListener("click", function(e){
     var b = e.target.closest("[data-c]"); if (!b) return;
     cat = b.dataset.c;
+    track("select_category", {category: cat});
     render();
     search();
   });
