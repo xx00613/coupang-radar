@@ -1,9 +1,9 @@
 name: 每小時掃描酷澎價格
 
 on:
-  schedule:
-    - cron: "23 * * * *"     # 每小時第 23 分鐘（UTC），避開整點尖峰
-  workflow_dispatch: {}       # 可在 Actions 頁面手動執行
+  # 不用 GitHub 自己的 schedule（新專案常被延後或跳過）。
+  # 改由 cron-job.org 每小時 23 分呼叫 workflow_dispatch（2026-12-14）。
+  workflow_dispatch: {}
 
 permissions:
   contents: write
