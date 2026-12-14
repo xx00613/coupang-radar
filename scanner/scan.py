@@ -147,9 +147,16 @@ def recent_drops(st, now, rules):
     return out[: rules.get("recent_drop_max", 40)]
 
 
-def goldbox_now(st, now):
-    """這一輪酷澎官方每日特價（金盒）裡的商品，照酷澎給的排名。
-    若比我們記到的上一個價格便宜，順便標出降了多少。"""
+def c3_labels(cfg):
+    """3C 家電來源的標籤：設定裡的分類與關鍵字。"""
+    src = cfg["sources"]
+    return {f"cat:{c}" for c in src.get("categories", [])} | {f"kw:{k}" for k in src.get("keywords", [])}
+
+
+def goldbox_now(st, now, cfg):
+    """這一輪酷澎官方每日特價（金盒）裡的商品。3C 家電（也出現在 3C 分類／關鍵字的）排前面，
+    其餘照酷澎給的排名。若比我們記到的上一個價格便宜，順便標出降了多少。"""
+    c3 = c3_labels(cfg)
     out = []
     for key, rank in st.get("goldbox_now", []):
         it = st["items"].get(key)
@@ -157,12 +164,13 @@ def goldbox_now(st, now):
             continue
         c = card(key, it, now)
         c["rank"] = rank
+        c["c3"] = bool(c3 & set(it.get("src", [])))
         h = it["h"]
         if len(h) >= 2 and h[-1][1] < h[-2][1]:
             c["prev_price"] = h[-2][1]
             c["discount_pct"] = round((1 - h[-1][1] / h[-2][1]) * 100)
         out.append(c)
-    out.sort(key=lambda x: x["rank"])
+    out.sort(key=lambda x: (not x["c3"], x["rank"]))
     return out
 
 
@@ -173,9 +181,7 @@ def price_check(st, now, cfg):
     from store import price_hours
     rules = cfg["rules"]
     src = cfg["sources"]
-    allowed = {f"cat:{c}" for c in src.get("categories", [])} | {f"kw:{k}" for k in src.get("keywords", [])}
-    if src.get("goldbox"):
-        allowed.add("goldbox")
+    allowed = c3_labels(cfg)     # 金盒不算：查價只放 3C 家電
     out = []
     for key, it in st["items"].items():
         h = it.get("h", [])
@@ -240,7 +246,7 @@ def build_output(st, now, demo, cfg):
         "tracked": len(st["items"]),
         "deals": deals,
         "recent_drops": recent_drops(st, now, cfg["rules"]),
-        "goldbox": goldbox_now(st, now) if cfg["sources"].get("goldbox") else [],
+        "goldbox": goldbox_now(st, now, cfg) if cfg["sources"].get("goldbox") else [],
     }
 
 
