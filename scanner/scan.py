@@ -166,6 +166,50 @@ def goldbox_now(st, now):
     return out
 
 
+def price_check(st, now, cfg):
+    """查價用：每個追蹤中的商品，給 30 天最低／平常價／最高與「買不買」建議。
+    v（建議）：new 紀錄不夠｜low 30天最低｜cheap 比平常便宜｜normal 差不多｜pricey 比平常貴"""
+    from detect import typical_price
+    from store import price_hours
+    rules = cfg["rules"]
+    src = cfg["sources"]
+    allowed = {f"cat:{c}" for c in src.get("categories", [])} | {f"kw:{k}" for k in src.get("keywords", [])}
+    if src.get("goldbox"):
+        allowed.add("goldbox")
+    out = []
+    for key, it in st["items"].items():
+        h = it.get("h", [])
+        ls = it.get("ls", now)
+        if not h or now - ls > 7 * 24 or not allowed & set(it.get("src", [])):
+            continue
+        p = h[-1][1]
+        if p < rules["min_price"]:
+            continue
+        hrs30 = price_hours(it, now - 30 * 24, now + 1)
+        low, high = min(hrs30), max(hrs30)
+        typ = typical_price(it, now - 7 * 24, now + 1) or p
+        days = (now - it.get("fs", now)) / 24
+        if days < 3:
+            v = "new"
+        elif p <= low and low < high:
+            v = "low"
+        elif p <= typ * 0.95:
+            v = "cheap"
+        elif p >= typ * 1.10:
+            v = "pricey"
+        else:
+            v = "normal"
+        out.append({
+            "id": key, "n": it["n"], "img": it.get("img", ""), "url": it.get("url", ""),
+            "r": 1 if it.get("r") else 0, "p": p, "low": low, "typ": typ, "high": high,
+            "d": round(days, 1), "seen": now - ls, "v": v,
+            "h": history(it, now, 30 * 24),
+        })
+    out.sort(key=lambda x: x["n"])
+    return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "count": len(out), "items": out}
+
+
 def build_output(st, now, demo, cfg):
     deals = []
     for key, d in st["deals"].items():
@@ -196,7 +240,7 @@ def build_output(st, now, demo, cfg):
         "tracked": len(st["items"]),
         "deals": deals,
         "recent_drops": recent_drops(st, now, cfg["rules"]),
-        "goldbox": goldbox_now(st, now),
+        "goldbox": goldbox_now(st, now) if cfg["sources"].get("goldbox") else [],
     }
 
 
@@ -274,6 +318,9 @@ def main(argv=None):
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    # 查價資料另存一個檔（較大，頁面要搜尋時才載入）
+    with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "items.json"), "w", encoding="utf-8") as f:
+        json.dump(price_check(st, now, cfg), f, ensure_ascii=False, separators=(",", ":"))
     if not a.quiet:
         log(f"API 呼叫 {client.calls} 次｜看到 {len(seen)} 個商品｜追蹤 {len(st['items'])} 個｜"
             f"新上榜 {new_flags}｜目前上榜 {len(st['deals'])}｜錯誤 {errors}")

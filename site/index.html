@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>省錢仔撿漏雷達｜酷澎今天哪些東西突然變便宜</title>
-<meta name="description" content="省錢仔每小時記錄酷澎價格，價格暴跌、30 天最低、比平常便宜 4 成的商品一次看，附 7 天價格走勢。">
+<title>省錢仔撿漏雷達｜酷澎 3C 家電現在買划算嗎？價格走勢一查就知道</title>
+<meta name="description" content="省錢仔每小時記錄酷澎 3C 家電價格。想買什麼先搜一下：30 天最低、平常賣多少、現在該買還是再等等，一次看懂；突然大降價的也幫你列出來。">
 <meta name="theme-color" content="#14532d">
 <style>
 :root{
@@ -77,6 +77,21 @@ select,.reload{border:1.5px solid var(--line);background:var(--card);color:var(-
 .none{grid-column:1/-1;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);
   padding:40px 20px;text-align:center;color:var(--muted)}
 
+/* 買前查價 */
+.check{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.check h2{font-size:19px;margin:0 0 10px}
+.qbox input{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:2px solid var(--brand2);border-radius:12px;
+  background:var(--bg);color:var(--ink);outline:none}
+.qhint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.check .list{padding:10px 0 0}
+.verdict{grid-column:1/-1;font-size:14px;font-weight:700;padding:6px 10px;border-radius:10px}
+.v-low,.v-cheap{background:color-mix(in srgb,#16a34a 14%,var(--card));color:#15803d}
+.v-normal{background:color-mix(in srgb,#ca8a04 14%,var(--card));color:#a16207}
+.v-pricey{background:color-mix(in srgb,#dc2626 12%,var(--card));color:#b91c1c}
+.v-new{background:var(--bg);color:var(--muted)}
+.refs{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.refs b{color:var(--ink);font-weight:700}
+
 /* 最近降價／官方特價 */
 .more{padding:8px 0 4px}
 .more h2{font-size:20px;margin:10px 0 2px;display:flex;align-items:center;gap:8px}
@@ -108,8 +123,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <header class="top">
   <div class="wrap">
     <div class="brand"><span class="dot">省</span>省錢仔・撿漏雷達</div>
-    <h1>酷澎今天<em>突然變便宜</em>的東西</h1>
-    <p>我每小時幫你盯一次酷澎價格，只挑跟「它自己平常賣多少」比起來真的便宜的，附 7 天走勢，一眼看出是不是真撿到。</p>
+    <h1>酷澎 3C 家電，<em>現在買划算嗎？</em></h1>
+    <p>我每小時幫你記一次酷澎 3C 家電的價格。想買什麼先搜一下，看它平常賣多少、現在是不是低點；突然變便宜的也會列在下面。</p>
   </div>
 </header>
 
@@ -121,6 +136,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       <div class="stat"><b id="s-time">–</b><span>上次更新</span></div>
     </div>
     <div id="demo" class="demo" hidden>⚠️ 現在看到的是<b>測試用假資料</b>，商品和價格都不是真的。</div>
+
+    <section class="check">
+      <h2>🔎 想買什麼？先查價</h2>
+      <div class="qbox">
+        <input id="q" type="search" inputmode="search" autocomplete="off"
+          placeholder="例如：吹風機、Dyson、氣炸鍋、藍牙耳機" aria-label="搜尋商品">
+      </div>
+      <div class="qhint" id="qhint">打商品名稱或品牌，看它這 30 天賣多少、現在該買還是再等等。</div>
+      <div class="list" id="qres"></div>
+    </section>
   </div>
 
   <div class="ctrl">
@@ -220,9 +245,10 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
   }
 
   // 7 天走勢：階梯線，最後一點標紅
-  function spark(pts){
+  function spark(pts, span){
     if (!pts || pts.length < 2) return '<svg viewBox="0 0 200 34" aria-hidden="true"></svg>';
-    var W = 200, H = 34, P = 4, span = 168;
+    var W = 200, H = 34, P = 4;
+    span = span || 168;
     var ps = pts.map(function(p){return p[1]});
     var lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
     var x = function(ago){return P + (span - Math.min(span, ago)) / span * (W - 2 * P)};
@@ -316,6 +342,67 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       return mini(d, corner, '酷澎今日特價 #' + d.rank);
     }).join("");
   }
+
+  // ── 買前查價 ──
+  var items = null, itemsLoading = null;
+  var VERD = {
+    low:    function(x){return ["v-low", "🟢 現在是 30 天最低價，可以買"]},
+    cheap:  function(x){return ["v-cheap", "🟢 比平常便宜 " + Math.round((1 - x.p / x.typ) * 100) + "%，划算"]},
+    normal: function(x){return ["v-normal", x.low === x.high ? "🟡 這陣子價格很穩，沒有特別便宜" : "🟡 跟平常差不多，不急可以等降價"]},
+    pricey: function(x){return ["v-pricey", "🔴 比平常貴 " + Math.round((x.p / x.typ - 1) * 100) + "%，建議再等等"]},
+    "new":  function(x){return ["v-new", "⚪ 剛開始記錄（" + Math.max(1, Math.round(x.d)) + " 天），先參考就好"]}
+  };
+  var VORDER = {low: 0, cheap: 1, normal: 2, pricey: 3, "new": 4};
+  function loadItems(){
+    if (items) return Promise.resolve(items);
+    if (!itemsLoading){
+      itemsLoading = (window.__ITEMS__ ? Promise.resolve(window.__ITEMS__)
+        : fetch("data/items.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){
+            if (!r.ok) throw new Error(r.status); return r.json();}))
+        .then(function(j){ items = j.items || []; return items; });
+    }
+    return itemsLoading;
+  }
+  function checkCard(x){
+    var v = (VERD[x.v] || VERD.normal)(x);
+    var d = {id: x.id, name: x.n, image: x.img};
+    return '<a class="item" href="' + esc(okUrl(x.url)) + '" target="_blank" rel="sponsored nofollow noopener">' +
+      '<div class="verdict ' + v[0] + '">' + v[1] + '</div>' +
+      pic(d) +
+      '<div class="info"><div class="badges">' + (x.r ? '<span>🚀 火箭</span>' : '') + '</div>' +
+      '<div class="title">' + esc(x.n) + '</div>' +
+      '<div class="money"><b>' + money(x.p) + '</b></div>' +
+      '<div class="refs"><span>平常 <b>' + money(x.typ) + '</b></span><span>30 天最低 <b>' + money(x.low) + '</b></span>' +
+      '<span>最高 <b>' + money(x.high) + '</b></span></div></div>' +
+      '<div class="trend">' + spark(x.h, 720) + '<small>30 天走勢<br>' +
+      (x.seen ? x.seen + ' 小時前確認' : '剛剛確認') + '</small><span class="go">去看 →</span></div></a>';
+  }
+  function search(){
+    var q = $("q").value.trim().toLowerCase();
+    var res = $("qres"), hint = $("qhint");
+    if (!q){ res.innerHTML = ""; hint.textContent = "打商品名稱或品牌，看它這 30 天賣多少、現在該買還是再等等。"; return; }
+    hint.textContent = "搜尋中…";
+    loadItems().then(function(all){
+      var toks = q.split(/\s+/).filter(Boolean);
+      var hits = all.filter(function(x){
+        var n = x.n.toLowerCase();
+        return toks.every(function(t){return n.indexOf(t) >= 0});
+      });
+      hits.sort(function(a, b){return (VORDER[a.v] - VORDER[b.v]) || (a.p - b.p)});
+      if (!hits.length){
+        hint.innerHTML = "找不到「" + esc(q) + "」。我目前只追蹤酷澎的 3C 家電（" + all.length.toLocaleString("zh-TW") +
+          " 件），換個說法試試，例如品牌名或「吹風機」這種品類。";
+        res.innerHTML = ""; return;
+      }
+      var good = hits.filter(function(x){return x.v === "low" || x.v === "cheap"}).length;
+      hint.textContent = "找到 " + hits.length + " 件" + (good ? "，其中 " + good + " 件現在比平常便宜（排最前面）" : "") +
+        (hits.length > 30 ? "。只顯示前 30 件，打更精確一點會更準。" : "。");
+      res.innerHTML = hits.slice(0, 30).map(checkCard).join("");
+    }).catch(function(){ hint.textContent = "查價資料讀不到，等一下再試試。"; });
+  }
+  var qTimer;
+  $("q").addEventListener("input", function(){ clearTimeout(qTimer); qTimer = setTimeout(search, 250); });
+  $("q").addEventListener("focus", function(){ loadItems().catch(function(){}); }, {once: true});
 
   function load(){
     $("ri").className = "spin";

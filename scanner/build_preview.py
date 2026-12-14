@@ -16,7 +16,13 @@ for d in data["deals"]:
         d[k] = (datetime.fromisoformat(d[k]) + shift).isoformat()
 data["generated_at"] = datetime.now(timezone.utc).isoformat()
 html = open("site/index.html", encoding="utf-8").read()
-inject = "<script>window.__DEALS__=" + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + ";</script>\n<script>"
+import os
+inject = "<script>window.__DEALS__=" + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + ";</script>\n"
+items_path = os.path.join(os.path.dirname(os.path.abspath(src)), "items.json")
+if os.path.exists(items_path):   # 查價資料（scan.py 寫在 deals.json 旁邊）
+    items = json.load(open(items_path, encoding="utf-8"))
+    inject += "<script>window.__ITEMS__=" + json.dumps(items, ensure_ascii=False).replace("</", "<\\/") + ";</script>\n"
+inject += "<script>"
 html = html.replace("<script>", inject, 1)
 open(dst, "w", encoding="utf-8").write(html)
 print("已產生", dst)
