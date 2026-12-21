@@ -232,6 +232,18 @@ def price_check(st, now, cfg):
             "count": len(out), "items": out}
 
 
+def api_history(pc):
+    """查詢接口用：{商品ID: [[名稱, 歷史最低, 平常價], ...]}。同一商品有多個規格就列多筆。
+    紀錄還不夠（v=new）的不給，避免把「只看過一次的價格」當成平常價。"""
+    out = {}
+    for x in pc["items"]:
+        if x["v"] == "new":
+            continue
+        pid = x["id"].split(":", 1)[0]
+        out.setdefault(pid, []).append([x["n"], x["low"], x["typ"]])
+    return {"generated_at": pc["generated_at"], "items": out}
+
+
 def build_output(st, now, demo, cfg):
     deals = []
     for key, d in st["deals"].items():
@@ -352,8 +364,12 @@ def main(argv=None):
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     # 查價資料另存一個檔（較大，頁面要搜尋時才載入）
+    pc = price_check(st, now, cfg)
     with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "items.json"), "w", encoding="utf-8") as f:
-        json.dump(price_check(st, now, cfg), f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(pc, f, ensure_ascii=False, separators=(",", ":"))
+    # 給查詢接口（api/worker.js）用的精簡版：商品 ID → 歷史最低／平常價。完整 items.json 太大，Worker 解析不完
+    with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "api-history.json"), "w", encoding="utf-8") as f:
+        json.dump(api_history(pc), f, ensure_ascii=False, separators=(",", ":"))
     if not a.quiet:
         log(f"API 呼叫 {client.calls} 次｜看到 {len(seen)} 個商品｜追蹤 {len(st['items'])} 個｜"
             f"新上榜 {new_flags}｜目前上榜 {len(st['deals'])}｜錯誤 {errors}")
