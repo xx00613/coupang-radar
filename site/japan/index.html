@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日本買，還是台灣買？退稅、手續費、匯率一次算好｜省錢仔</title>
+<meta name="description" content="輸入日幣價格、選哪家店，馬上算出退稅、手續費和匯率後實際多少台幣，再跟台灣價格比。AirPods、吹風機、G-SHOCK、防曬等 32 樣熱門商品先幫你算好。">
+<link rel="canonical" href="https://deals.newplayerjino.com/japan/">
+<meta property="og:title" content="日本買，還是台灣買？">
+<meta property="og:description" content="退稅、手續費、匯率一次算好，再跟台灣價格比。">
+<meta name="theme-color" content="#14532d">
+<script>
+// GA4 只在正式網址載入，本機試用不會灌進數據
+window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};
+if(location.hostname==="deals.newplayerjino.com"){var s=document.createElement("script");s.async=true;
+s.src="https://www.googletagmanager.com/gtag/js?id=G-XXQ2YM39XN";document.head.appendChild(s);gtag("js",new Date());gtag("config","G-XXQ2YM39XN")}
+</script>
+<style>
+:root{--bg:#fbfaf6;--card:#fff;--ink:#1c1917;--muted:#6b645d;--line:#e6e1d6;--brand:#14532d;--acc:#166534;--gold:#facc15;
+--jp:#b91c1c;--jpbg:#fef2f2;--tw:#166534;--twbg:#f0fdf4;--evbg:#fefce8;--ev:#854d0e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0f0d;--card:#151a17;--ink:#f1f5f2;--muted:#a3ada6;--line:#2b362f;--brand:#0f2e1c;--acc:#4ade80;
+--jp:#fca5a5;--jpbg:#2a1414;--tw:#86efac;--twbg:#10261a;--evbg:#272008;--ev:#fde047;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.top{background:var(--brand);color:#f0fdf4;padding:22px 0 64px}
+.brand{font-weight:700;font-size:14px;color:inherit;text-decoration:none;opacity:.9}
+h1{font-size:clamp(28px,8vw,42px);line-height:1.2;margin:12px 0 6px;letter-spacing:-.02em}
+h1 span{display:inline-block}h1 em{font-style:normal;color:var(--gold)}
+.top p{margin:0;opacity:.88}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;margin-top:-44px;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.picked{font-weight:700;margin:0 0 12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.picked[hidden]{display:none}.picked button{flex:none}
+.link{border:0;background:none;color:var(--acc);font:inherit;font-size:14px;text-decoration:underline;padding:4px 0;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:14px;font-weight:600}
+input[type=text],select{width:100%;font:inherit;font-size:18px;padding:10px 12px;margin-top:4px;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.full{margin-top:12px}.full select{font-size:16px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:12px;font-size:15px}
+.check input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#166534}
+details.more{margin-top:12px}summary{cursor:pointer;font-size:14px;color:var(--acc);padding:4px 0}
+.more .two{margin-top:8px}
+.out{margin-top:16px;border-radius:12px;padding:16px;background:var(--bg)}
+.out.jp{background:var(--jpbg)}.out.tw{background:var(--twbg)}.out.even{background:var(--evbg)}
+.out h2{margin:0;font-size:24px;line-height:1.3}
+.jp h2{color:var(--jp)}.tw h2{color:var(--tw)}.even h2{color:var(--ev)}
+.out .sub{margin:4px 0 0}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0 0;font-size:15px}
+dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dl .sum{color:var(--ink);font-weight:700;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.warn{font-size:14px;margin:12px 0 0;color:var(--ev)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;border:1.5px solid #166534;background:#166534;color:#fff}
+.btn.alt{background:transparent;color:var(--acc);border-color:var(--line)}
+section h2.h{font-size:22px;margin:32px 0 2px}.lead{margin:0;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:40px;padding:4px 14px;border-radius:10px;font:inherit;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:#166534;border-color:#166534;color:#fff}
+ul.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.row{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:12px 14px;cursor:pointer}
+.row:hover{background:var(--bg)}
+.row b{font-size:16px}.row small{color:var(--muted);font-size:13px;grid-column:1}
+.row .v{grid-column:2;grid-row:1/3;align-self:center;text-align:right;font-weight:700;font-size:15px;line-height:1.35}
+.v.jp{color:var(--jp)}.v.tw{color:var(--tw)}.v.even{color:var(--ev)}
+.faq details{border-top:1px solid var(--line);padding:8px 0}.faq summary{font-size:16px;font-weight:600;color:var(--ink)}.faq p{margin:4px 0 8px}
+.fine{font-size:13px;color:var(--muted);margin:28px 0 48px}.fine a{color:inherit}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">省錢仔</a>
+  <h1><span>日本買，</span><span>還是<em>台灣買？</em></span></h1>
+  <p>輸入日幣價格，退稅、手續費、匯率一次算好。</p>
+</div></header>
+<main class="wrap">
+  <form class="calc" id="calc" autocomplete="off">
+    <div class="picked" id="picked" hidden><span id="pname"></span><button type="button" class="link" id="clear">清除重算</button></div>
+    <div class="two">
+      <label>日本含稅價（日圓）<input type="text" inputmode="numeric" id="jpy" placeholder="例如 28800"></label>
+      <label>台灣價格（台幣）<input type="text" inputmode="numeric" id="twd" placeholder="例如 7990"></label>
+    </div>
+    <label class="full">在哪裡買<select id="store"></select></label>
+    <label class="check"><input type="checkbox" id="fill" checked><span>同一家店、同一天會買滿 5,000 日圓（未稅），可以退稅</span></label>
+    <details class="more"><summary>匯率、稅率、刷卡手續費</summary>
+      <div class="two">
+        <label>1 日圓換多少台幣<input type="text" inputmode="decimal" id="rate"></label>
+        <label>海外刷卡手續費（%）<input type="text" inputmode="decimal" id="card" value="1.5"></label>
+      </div>
+      <label class="full">日本消費稅<select id="tax"><option value="10">10%：一般商品、美妝、酒</option><option value="8">8%：食品、飲料</option></select></label>
+      <p class="lead" id="ratenote"></p>
+    </details>
+    <div class="out" id="out" aria-live="polite"><p class="sub" style="margin:0">填好兩邊的價格，這裡就會告訴你在哪買划算。也可以直接點下面的熱門商品。</p></div>
+  </form>
+
+  <section>
+    <h2 class="h">熱門商品先幫你算好</h2>
+    <p class="lead" id="checked"></p>
+    <div class="chips" id="chips" role="group" aria-label="商品分類"></div>
+    <ul class="list" id="list"><li style="padding:16px">讀取中…</li></ul>
+  </section>
+
+  <section class="faq">
+    <h2 class="h">退稅常見問題</h2>
+    <details><summary>現在去日本買東西，怎麼退稅？</summary><p>2026 年 11 月 1 日起改成先付含稅價，出境時在機場完成海關確認，之後才退錢。購買日起 90 天內要帶著商品離境。</p></details>
+    <details><summary>一定要買滿多少才能退？</summary><p>同一家店、同一天，未稅合計滿 5,000 日圓。含稅價 5,500 日圓的一般商品，未稅剛好是 5,000。</p></details>
+    <details><summary>可以先把東西放進託運行李嗎？</summary><p>要先完成海關確認再託運。同一張收據的東西少一件，整張都不能退，所以打算在日本先吃、先用的，請分開結帳。</p></details>
+    <details><summary>每家店的手續費都一樣嗎？</summary><p>不一樣，有的免費，有的收到 3% 左右。這裡用的是 2026 年 12 月查到的數字，結帳時請以店家說明為準。</p></details>
+  </section>
+
+  <p class="fine">日本價是價格.com 查到的最低含稅價，多半是網路售價，實體店可能比較貴；台灣價是酷澎或 PChome 當天售價。兩邊都會變動，下單前請再看一次。計算不含機票、運費、機場領現金的手續費，以及回台灣可能要繳的稅。<br>
+  標「分潤」的連結，你購買後省錢仔可能會拿到一點分潤，你付的價格不會變。<br>
+  退稅規則參考<a href="https://www.mlit.go.jp/kankocho/tax-free/page01_000001_00021.html" rel="noopener">日本觀光廳</a>，各店手續費參考<a href="https://linshibi.com/?p=48616" rel="noopener">林氏璧</a>。匯率：<a href="https://www.exchangerate-api.com" rel="noopener">Rates By Exchange Rate API</a>。</p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+// 退稅手續費：未稅金額的 %（2026/12 查）。null＝不能退稅
+const STORES=[["唐吉訶德",0],["Bic Camera",0],["大國藥妝",0],["SUNDRUG",0],["鶴羽藥妝",0],["多慶屋",0],["松本清",.33],
+["UNIQLO／GU",1],["東武百貨",1],["無印良品",1.3],["ABC-MART",1.5],["寶可夢中心",1.5],["三井 Outlet",1.5],["伊藤洋華堂",1.65],
+["其他百貨公司",2.3],["其他店，或不確定（先抓 3%）",3],["這家店不能退稅",null]];
+const FALLBACK=0.2038; // 2026-12-27，抓不到當日匯率時使用
+let items=[],cur=null,cat="全部";
+const num=v=>{const n=parseFloat(String(v).replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^\d.]/g,""));return isFinite(n)?n:0};
+const f=n=>Math.round(n).toLocaleString("en-US");
+function cost(jpy,tax,store,fill,rate,card){
+  const pre=jpy/(1+tax/100), fee=STORES[store][1], ok=fee!==null&&(fill||pre>=5000-1e-6);
+  const taxAmt=ok?jpy-pre:0, feeAmt=ok?pre*fee/100:0, refund=Math.max(0,Math.floor(taxAmt-feeAmt+1e-6));
+  return {ok,fee,taxAmt,feeAmt,refund,gross:jpy*rate,card:jpy*rate*card/100,back:refund*rate,total:jpy*rate*(1+card/100)-refund*rate};
+}
+// 差不到台灣價的 5% 就算差不多
+const judge=(jp,tw)=>{const d=tw-jp;return Math.abs(d)<tw*.05?"even":d>0?"jp":"tw"};
+const S=()=>({store:+$("store").value,fill:$("fill").checked,rate:num($("rate").value)||FALLBACK,card:num($("card").value)});
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function calc(){
+  const s=S(),jpy=num($("jpy").value),twd=num($("twd").value),o=$("out");
+  o.className="out";o.replaceChildren();
+  if(!jpy){o.append(el("p","填好兩邊的價格，這裡就會告訴你在哪買划算。也可以直接點下面的熱門商品。","sub"));list();return}
+  const c=cost(jpy,+$("tax").value,s.store,s.fill,s.rate,s.card);
+  if(twd){
+    const j=judge(c.total,twd),d=Math.abs(twd-c.total);o.classList.add(j);
+    o.append(el("h2",j==="jp"?`日本買，便宜 ${f(d)} 元`:j==="tw"?`台灣買就好，便宜 ${f(d)} 元`:"兩邊差不多"));
+    o.append(el("p",j==="jp"?`大約省 ${Math.round(d/twd*100)}%，還要算進行李空間和保固。`:j==="tw"?"不用扛回來，保固也比較方便。":`只差 ${f(d)} 元，在台灣買比較省事。`,"sub"));
+  }else o.append(el("h2",`日本買實際約 ${f(c.total)} 元`),el("p","再填台灣價格，就能比哪邊便宜。","sub"));
+  const dl=el("dl"),r=(a,b,k)=>dl.append(el("dt",a,k),el("dd",b,k));
+  r("標價換成台幣",f(c.gross)+" 元");
+  if(s.card)r(`刷卡手續費 ${s.card}%`,"＋"+f(c.card)+" 元");
+  r(c.ok?`退稅（扣掉店家手續費 ${c.fee}%）`:"退稅",c.ok?"－"+f(c.back)+" 元":"0 元");
+  r("日本買實際花費",f(c.total)+" 元","sum");
+  if(twd)r("台灣價格",f(twd)+" 元");
+  o.append(dl);
+  if(!c.ok&&STORES[s.store][1]!==null)o.append(el("p","這筆未稅不到 5,000 日圓，所以沒有算退稅。","warn"));
+  if(cur&&cur.note)o.append(el("p","注意："+cur.note,"warn"));
+  const a=el("div",null,"acts");
+  if(cur){const l=el("a",cur.aff?`到${cur.src}看台灣價（分潤）`:`到 ${cur.src} 看台灣價`,"btn");l.href=cur.url;l.target="_blank";l.rel=cur.aff?"sponsored nofollow noopener":"nofollow noopener";
+    l.onclick=()=>gtag("event","japan_click_tw",{item_name:cur.name,shop:cur.src});a.append(l)}
+  if(twd){const b=el("button","分享結果","btn alt");b.type="button";b.onclick=()=>share(c,twd,b);a.append(b)}
+  o.append(a);list();
+}
+async function share(c,twd,b){
+  const j=judge(c.total,twd),n=cur?`${cur.name} ${cur.spec}`.trim():"這樣東西";
+  const text=`${n}：日本買實際約 ${f(c.total)} 元，台灣 ${f(twd)} 元，${j==="jp"?"日本買比較便宜":j==="tw"?"台灣買就好":"兩邊差不多"}。`;
+  const url="https://deals.newplayerjino.com/japan/";gtag("event","japan_share");
+  try{if(navigator.share)await navigator.share({text,url});else{await navigator.clipboard.writeText(text+" "+url);b.textContent="已複製"}}
+  catch(e){if(e.name!=="AbortError")b.textContent="無法分享，請截圖"}
+}
+function list(){
+  if(!items.length)return;const s=S(),ul=$("list");ul.replaceChildren();
+  items.filter(x=>cat==="全部"||x.cat===cat).map(x=>{const c=cost(x.jpy,x.tax,s.store,s.fill,s.rate,s.card);return{x,c,d:x.twd-c.total}})
+  .sort((a,b)=>b.d/b.x.twd-a.d/a.x.twd).forEach(({x,c,d})=>{
+    const j=judge(c.total,x.twd),li=el("li"),b=el("button",null,"row");b.type="button";
+    b.append(el("b",x.name),el("small",`${x.spec?x.spec+"，":""}日本 ${f(c.total)} 元／台灣 ${f(x.twd)} 元`),
+      el("span",j==="even"?"差不多":(j==="jp"?"日本":"台灣")+`便宜 ${f(Math.abs(d))}`,"v "+j));
+    b.onclick=()=>{cur=x;$("jpy").value=x.jpy;$("twd").value=x.twd;$("tax").value=x.tax;$("pname").textContent=`${x.name} ${x.spec}`.trim();$("picked").hidden=false;
+      calc();gtag("event","japan_pick",{item_name:x.name});$("calc").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
+    li.append(b);ul.append(li)});
+}
+STORES.forEach((s,i)=>$("store").add(new Option(s[0]+(s[1]===null||i===15?"":s[1]?`（手續費 ${s[1]}%）`:"（免手續費）"),i)));
+$("store").value=15;$("rate").value=FALLBACK;$("ratenote").textContent="目前用 2026/12/27 的匯率，可以改成你換到的匯率。";
+let used=false;
+$("calc").addEventListener("input",e=>{if(e.target.id==="jpy"&&cur){cur=null;$("picked").hidden=true}
+  calc();if(!used&&num($("jpy").value)){used=true;gtag("event","japan_calc")}});
+$("calc").addEventListener("submit",e=>e.preventDefault());
+$("clear").onclick=()=>{cur=null;$("picked").hidden=true;$("jpy").value=$("twd").value="";$("tax").value=10;calc();$("jpy").focus()};
+fetch("products.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{items=d.items;
+  $("checked").textContent=`共 ${items.length} 樣，價格查於 ${d.checked.replaceAll("-","/")}。會照你上面選的店家和匯率重算，點一下看明細。`;
+  ["全部",...new Set(items.map(x=>x.cat))].forEach(n=>{const b=el("button",n,"chip");b.type="button";b.setAttribute("aria-pressed",n===cat);
+    b.onclick=()=>{cat=n;[...$("chips").children].forEach(c=>c.setAttribute("aria-pressed",c===b));list()};$("chips").append(b)});list()})
+ .catch(()=>{$("list").replaceChildren(el("li","商品清單讀取失敗，重新整理看看；上面的計算機還是可以用。"));$("list").firstChild.style.padding="16px"});
+let touched=false;$("rate").addEventListener("input",()=>touched=true);
+fetch("https://open.er-api.com/v6/latest/JPY").then(r=>r.json()).then(d=>{const t=d.rates&&d.rates.TWD;if(!t||touched)return;$("rate").value=t.toFixed(4);
+  $("ratenote").textContent=`${new Date(d.time_last_update_unix*1000).toLocaleDateString("zh-TW")} 的市場匯率，銀行實際換匯會再貴一點，可以改成你換到的匯率。`;calc()}).catch(()=>{});
+</script>
+</body>
+</html>

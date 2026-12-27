@@ -51,6 +51,13 @@ a{color:inherit}
 .stat span{font-size:13px;color:var(--muted)}
 .demo{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:#fef9c3;color:#713f12;font-size:14px}
 
+/* 日本比價入口 */
+.jp{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 16px;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r);text-decoration:none}
+.jp span{flex:1;font-size:14px;color:var(--muted)}
+.jp b{display:block;font-size:16px;color:var(--ink)}
+.jp i{font-style:normal;font-weight:700;color:var(--brand2);white-space:nowrap}
+
 /* 篩選列 */
 .ctrl{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);
   backdrop-filter:blur(8px);padding:12px 0;margin-top:16px;border-bottom:1px solid var(--line)}
@@ -162,6 +169,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
       <div class="stat"><b id="s-time">–</b><span>上次更新</span></div>
     </div>
     <div id="demo" class="demo" hidden>⚠️ 現在看到的是<b>測試用假資料</b>，商品和價格都不是真的。</div>
+
+    <a class="jp" href="/japan/"><span><b>要去日本玩？先算哪邊買便宜</b>退稅、手續費、匯率一次算好，再跟台灣價格比</span><i>去算算看 →</i></a>
 
     <div class="cats-row">
       <div class="cats-label">分類</div>
